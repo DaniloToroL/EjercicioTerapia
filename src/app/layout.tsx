@@ -32,7 +32,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <TooltipProvider>{children}</TooltipProvider>
-          <Toaster richColors position="top-center" />
+          <Toaster
+            richColors
+            position="top-center"
+            offset={{ top: "calc(env(safe-area-inset-top) + 24px)" }}
+            mobileOffset={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
+          />
           <ServiceWorkerRegister />
         </ThemeProvider>
       </body>

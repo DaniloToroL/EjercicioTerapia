@@ -69,26 +69,32 @@ export function CoachShell({
         {footer}
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background px-4 lg:hidden">
-          <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Menú">
-                <Menu className="size-5" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="flex w-64 flex-col gap-6 p-4">
-              <SheetHeader className="p-0">
-                <SheetTitle className="flex items-center gap-2">
-                  <Dumbbell className="size-5" /> {orgName}
-                </SheetTitle>
-              </SheetHeader>
-              <div className="flex-1">
-                <NavLinks items={items} onNavigate={() => setOpen(false)} />
-              </div>
-              {footer}
-            </SheetContent>
-          </Sheet>
-          <span className="font-semibold">{orgName}</span>
+        {/* La barra de estado de iOS se dibuja sobre la app (black-translucent): el header parte bajo ella. */}
+        <header className="sticky top-0 z-30 border-b bg-background pt-[env(safe-area-inset-top)] lg:hidden">
+          <div className="flex h-14 items-center gap-2 px-4">
+            <Sheet open={open} onOpenChange={setOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="Menú">
+                  <Menu className="size-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent
+                side="left"
+                className="flex w-64 flex-col gap-6 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]"
+              >
+                <SheetHeader className="p-0">
+                  <SheetTitle className="flex items-center gap-2">
+                    <Dumbbell className="size-5" /> {orgName}
+                  </SheetTitle>
+                </SheetHeader>
+                <div className="flex-1">
+                  <NavLinks items={items} onNavigate={() => setOpen(false)} />
+                </div>
+                {footer}
+              </SheetContent>
+            </Sheet>
+            <span className="font-semibold">{orgName}</span>
+          </div>
         </header>
         <main className="flex-1">{children}</main>
       </div>
