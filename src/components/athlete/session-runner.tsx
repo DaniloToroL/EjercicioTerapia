@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CheckCheck, History, Play, Plus } from "lucide-react";
+import { Check, CheckCheck, Gauge, History, Play, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 
 type Prescription = SessionView["session"]["blocks"][number]["items"][number];
 type LastTime = SessionView["lastByExercise"][string];
+type Suggestion = SessionView["suggestions"][string];
 type SetState = { reps: string; loadKg: string; seconds: string; done: boolean; queued?: boolean };
 /** Lo que indicó el entrenador para cada serie; sirve para mostrar si el atleta hizo más o menos. */
 type Baseline = { reps: string; loadKg: string; seconds: string };
@@ -49,6 +50,15 @@ function prescribedKg(p: Prescription, best1RM: number | undefined) {
   if (p.loadKg != null) return p.loadKg;
   if (p.loadPct && best1RM) return roundTo((p.loadPct / 100) * best1RM);
   return null;
+}
+
+/** De dónde sale la carga sugerida: "19 nov: 8x75 a RPE 9; para 6 reps a RPE 8". */
+function suggestionDetail(s: Suggestion) {
+  const r = s.reference;
+  const from = `${r.date ? `${formatDateShort(r.date)}: ` : ""}${r.reps}x${formatNumber(r.kg, 1)} a RPE ${formatNumber(r.rpe, 1)}`;
+  const to = `para ${s.targetReps} reps a RPE ${formatNumber(s.targetRpe, 1)}${s.defaultTarget ? " (por defecto)" : ""}`;
+  const notes = [s.capped && "ajuste limitado", s.confidence === "baja" && "estimación aproximada"].filter(Boolean).join(", ");
+  return `${from}; ${to}${notes ? ` (${notes})` : ""}`;
 }
 
 /** Datos que no están en la tabla (tempo, descanso, % del 1RM). */
@@ -163,6 +173,7 @@ function ExerciseItem({
   count,
   rpe,
   last,
+  suggestion,
   disabled,
   onChange,
   onCommit,
@@ -170,6 +181,7 @@ function ExerciseItem({
   onMarkAll,
   onAddSet,
   onRpe,
+  onUseSuggestion,
 }: {
   p: Prescription;
   sets: Record<string, SetState>;
@@ -177,6 +189,7 @@ function ExerciseItem({
   count: number;
   rpe: number | null;
   last: LastTime | undefined;
+  suggestion: Suggestion | undefined;
   disabled: boolean;
   onChange: (n: number, patch: Partial<SetState>) => void;
   onCommit: (n: number) => void;
@@ -184,16 +197,23 @@ function ExerciseItem({
   onMarkAll: () => void;
   onAddSet: () => void;
   onRpe: (v: number | null) => void;
+  onUseSuggestion: () => void;
 }) {
   const [showVideo, setShowVideo] = useState(false);
   const ex = p.exercise;
   const isTime = ex.loadType === "TIME";
-  const hasKg = ex.loadType === "EXTERNAL" || (ex.loadType === "BODYWEIGHT" && p.loadKg != null);
+  const hasKg = ex.loadType === "EXTERNAL" || (ex.loadType === "BODYWEIGHT" && (p.loadKg != null || !!suggestion));
   const rows = Array.from({ length: count }, (_, i) => i + 1);
   const done = rows.filter((n) => sets[key(p.id, n)]?.done).length;
   const allDone = done >= count;
   const extra = extras(p);
   const history = lastText(last, isTime);
+  // Carga sugerida por RPE: si el entrenador no puso kg ya viene cargada en la tabla; si puso otra, se puede usar.
+  const coachKg = num(baseline.loadKg);
+  const pendingDiffers = rows.some((n) => {
+    const s = sets[key(p.id, n)];
+    return s && !s.done && num(s.loadKg) !== suggestion?.kg;
+  });
   const repsLabel = isTime ? "Seg" : ex.loadType === "DISTANCE" ? "Metros" : p.repsText && p.repsMin !== p.repsMax ? `Reps (${p.repsText})` : "Reps";
 
   return (
@@ -227,6 +247,23 @@ function ExerciseItem({
       </div>
 
       {p.notes && <p className="text-xs text-amber-800 dark:text-amber-300">{p.notes}</p>}
+      {suggestion && hasKg && (
+        <div className="flex items-start gap-2 rounded-md bg-muted/50 px-2 py-1.5 text-xs">
+          <Gauge className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+          <div className="min-w-0 flex-1">
+            <p>
+              <span className="font-semibold">Según tu RPE: {formatNumber(suggestion.kg, 1)} kg</span>
+              {p.loadKg != null && coachKg !== suggestion.kg && <span className="text-muted-foreground"> (entrenador: {formatNumber(p.loadKg, 1)} kg)</span>}
+            </p>
+            <p className="text-muted-foreground">{suggestionDetail(suggestion)}</p>
+          </div>
+          {!disabled && pendingDiffers && (
+            <Button variant="outline" size="xs" onClick={onUseSuggestion}>
+              Usar
+            </Button>
+          )}
+        </div>
+      )}
       {showVideo && <VideoPlayer provider={ex.videoProvider} url={ex.videoUrl} title={ex.name} autoLoad />}
 
       <table className="w-full text-sm">
@@ -334,7 +371,9 @@ function buildInitial(view: SessionView) {
       counts[p.id] = count;
       const isTime = p.exercise.loadType === "TIME";
       const target = str(p.repsMax ?? p.repsMin);
-      const base: Baseline = { reps: isTime ? "" : target, seconds: isTime ? target : "", loadKg: str(prescribedKg(p, view.best1RM[p.exercise.id])) };
+      // Sin carga del entrenador, se usa la calculada por RPE.
+      const kg = prescribedKg(p, view.best1RM[p.exercise.id]) ?? view.suggestions[p.id]?.kg ?? null;
+      const base: Baseline = { reps: isTime ? "" : target, seconds: isTime ? target : "", loadKg: str(kg) };
       baselines[p.id] = base;
       rpe[p.id] = view.workout?.exerciseRpe[p.id] ?? null;
       for (let n = 1; n <= count; n++) {
@@ -446,6 +485,21 @@ export function SessionRunner({ view }: { view: SessionView }) {
     const prev = sets[key(p.id, n - 1)] ?? initial.baselines[p.id];
     setCounts((c) => ({ ...c, [p.id]: n }));
     setSets((s) => ({ ...s, [key(p.id, n)]: { reps: prev.reps, loadKg: prev.loadKg, seconds: prev.seconds, done: false } }));
+  }
+
+  // Pone la carga sugerida en las series que faltan.
+  function applySuggestion(p: Prescription) {
+    const s = view.suggestions[p.id];
+    if (!s) return;
+    const count = counts[p.id] ?? p.sets;
+    setSets((prev) => {
+      const next = { ...prev };
+      for (let n = 1; n <= count; n++) {
+        const cur = next[key(p.id, n)];
+        if (cur && !cur.done) next[key(p.id, n)] = { ...cur, loadKg: str(s.kg) };
+      }
+      return next;
+    });
   }
 
   async function changeRpe(rxId: string, value: number | null) {
@@ -574,6 +628,7 @@ export function SessionRunner({ view }: { view: SessionView }) {
                       count={counts[p.id] ?? p.sets}
                       rpe={rpe[p.id] ?? null}
                       last={view.lastByExercise[p.exercise.id]}
+                      suggestion={view.suggestions[p.id]}
                       disabled={completed}
                       onChange={(n, patch) => change(p.id, n, patch)}
                       onCommit={(n) => commit(p.id, n)}
@@ -581,6 +636,7 @@ export function SessionRunner({ view }: { view: SessionView }) {
                       onMarkAll={() => markAll(p)}
                       onAddSet={() => addSet(p)}
                       onRpe={(v) => changeRpe(p.id, v)}
+                      onUseSuggestion={() => applySuggestion(p)}
                     />
                   ))}
                 </div>

@@ -14,6 +14,7 @@ import { getAthleteOptions } from "@/lib/athletes";
 import { requireCoach } from "@/lib/auth";
 import { WELLNESS_LEVEL_STYLES } from "@/lib/constants";
 import { formatDateLong, formatDateShort, toISODate } from "@/lib/dates";
+import { getUpcomingLoadSuggestions } from "@/lib/load-suggestions";
 import { evaluateWellness, formatNumber, sessionLoad } from "@/lib/metrics";
 import { prisma } from "@/lib/prisma";
 import { getProgress, getWellnessThresholds } from "@/lib/queries";
@@ -43,7 +44,7 @@ export default async function AthletePage({ params }: PageProps<"/coach/atletas/
   });
   if (!athlete) notFound();
 
-  const [programs, templates, athletes, progress, workouts, thresholds] = await Promise.all([
+  const [programs, templates, athletes, progress, workouts, thresholds, upcoming] = await Promise.all([
     prisma.program.findMany({
       where: { athleteId: id, isTemplate: false },
       orderBy: [{ active: "desc" }, { startDate: "desc" }],
@@ -79,6 +80,7 @@ export default async function AthletePage({ params }: PageProps<"/coach/atletas/
       },
     }),
     getWellnessThresholds(coach.orgId),
+    getUpcomingLoadSuggestions(id),
   ]);
   const checkins = await prisma.wellnessCheckin.findMany({ where: { athleteId: id }, select: { sessionId: true, total: true } });
   const checkinBySession = new Map(checkins.map((c) => [c.sessionId, c.total]));
@@ -114,12 +116,96 @@ export default async function AthletePage({ params }: PageProps<"/coach/atletas/
       <Tabs defaultValue="progress">
         <TabsList>
           <TabsTrigger value="progress">Progreso</TabsTrigger>
+          <TabsTrigger value="loads">Cargas por RPE</TabsTrigger>
           <TabsTrigger value="sessions">Sesiones ({workouts.length})</TabsTrigger>
           <TabsTrigger value="programs">Programas ({programs.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="progress" className="pt-2">
           <ProgressCharts data={progress} />
+        </TabsContent>
+
+        <TabsContent value="loads" className="space-y-3 pt-2">
+          <p className="text-sm text-muted-foreground">
+            Carga calculada con el último RPE registrado de cada ejercicio, para las reps y el RPE objetivo de la próxima sesión (sin RPE objetivo se usa 8).
+            Si el ejercicio no tiene kg indicados, el atleta ve esta carga en su sesión. Método y fuentes en docs/autorregulacion-rpe.md.
+          </p>
+          {upcoming.length === 0 && <p className="py-8 text-center text-muted-foreground">Sin sesiones próximas.</p>}
+          {upcoming.map((s) => (
+            <Card key={s.sessionId}>
+              <CardHeader>
+                <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+                  {s.name}
+                  <span className="font-normal text-muted-foreground">
+                    {formatDateLong(s.date)}, {s.microcycleName}
+                  </span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {s.items.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Sin ejercicios con carga.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Ejercicio</TableHead>
+                          <TableHead>Planificado</TableHead>
+                          <TableHead>Último registro</TableHead>
+                          <TableHead className="text-right">Sugerido</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {s.items.map((i) => {
+                          const sg = i.suggestion;
+                          const diff = sg && i.loadKg != null ? sg.kg - i.loadKg : null;
+                          return (
+                            <TableRow key={i.id}>
+                              <TableCell className="font-medium">
+                                {i.exercise}
+                                <span className="block text-xs font-normal text-muted-foreground">{i.block}</span>
+                              </TableCell>
+                              <TableCell className="text-sm text-muted-foreground tabular-nums">
+                                {i.sets} x {i.repsText ?? "-"}
+                                {i.loadKg != null ? ` x ${formatNumber(i.loadKg, 1)} kg` : ", sin kg"}
+                                {i.rpeTarget != null && `, RPE ${formatNumber(i.rpeTarget, 1)}`}
+                              </TableCell>
+                              <TableCell className="text-sm tabular-nums">
+                                {sg ? (
+                                  <>
+                                    {sg.reference.reps}x{formatNumber(sg.reference.kg, 1)} a RPE {formatNumber(sg.reference.rpe, 1)}
+                                    {sg.reference.date && <span className="text-muted-foreground"> ({formatDateShort(sg.reference.date)})</span>}
+                                  </>
+                                ) : (
+                                  <span className="text-muted-foreground">{i.loadType === "BODYWEIGHT" ? "Falta peso corporal o RPE" : "Sin RPE registrado"}</span>
+                                )}
+                              </TableCell>
+                              <TableCell className="text-right tabular-nums">
+                                {sg ? (
+                                  <>
+                                    <span className="font-semibold">{formatNumber(sg.kg, 1)} kg</span>
+                                    {diff != null && diff !== 0 && (
+                                      <span className={cn("block text-xs", diff > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400")}>
+                                        {diff > 0 ? "+" : "−"}
+                                        {formatNumber(Math.abs(diff), 1)} vs plan
+                                      </span>
+                                    )}
+                                    {sg.confidence === "baja" && <span className="block text-xs text-muted-foreground">aproximado</span>}
+                                  </>
+                                ) : (
+                                  <span className="text-muted-foreground">-</span>
+                                )}
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          ))}
         </TabsContent>
 
         <TabsContent value="sessions" className="space-y-3 pt-2">

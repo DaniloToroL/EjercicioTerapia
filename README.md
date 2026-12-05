@@ -78,6 +78,7 @@ npm run db:studio
 
 - Tonelaje: reps por kg de las series realizadas, solo ejercicios con carga externa o lastre. Peso corporal, banda, tiempo y pliometría se miden en reps, segundos y contactos.
 - 1RM estimado: Epley ajustado por repeticiones en reserva, kg por (1 + (reps + (10 menos RPE)) / 30). Se descartan series de más de 12 reps.
+- Carga sugerida por RPE: con el último RPE registrado de cada ejercicio se estima el 1RM y se calcula la carga para las reps y el RPE objetivo de la próxima sesión (8 si no hay objetivo), con tope de progresión y redondeo al incremento del ejercicio. El atleta la ve en su sesión (y la recibe si el entrenador no puso kg); el entrenador la ve en la pestaña "Cargas por RPE" del atleta. Método y fuentes: [docs/autorregulacion-rpe.md](docs/autorregulacion-rpe.md).
 - Carga interna: RPE de la sesión por minutos (Foster).
 - Regeneración: suma de seis ítems de 1 a 7 (6 a 42, menor es mejor). Los tramos y mensajes se configuran en Configuración.
 

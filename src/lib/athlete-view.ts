@@ -1,5 +1,7 @@
 import "server-only";
 import { toISODate } from "@/lib/dates";
+import type { LoadSuggestion } from "@/lib/autoregulation";
+import { groupHistory, suggestionFor } from "@/lib/load-suggestions";
 import { estimate1RM, evaluateWellness } from "@/lib/metrics";
 import { prisma } from "@/lib/prisma";
 import { exerciseSelect, getWellnessThresholds } from "@/lib/queries";
@@ -40,13 +42,14 @@ export async function getSessionView(sessionId: string, athleteId: string, orgId
   const program = session.microcycle.mesocycle.program;
   const date = computeSchedule(program).bySession.get(session.id)?.date ?? null;
 
-  const [workout, checkin, thresholds] = await Promise.all([
+  const [workout, checkin, thresholds, athlete] = await Promise.all([
     prisma.workoutLog.findUnique({
       where: { sessionId_athleteId: { sessionId, athleteId } },
       include: { sets: true, exerciseLogs: true },
     }),
     prisma.wellnessCheckin.findUnique({ where: { athleteId_sessionId: { athleteId, sessionId } } }),
     getWellnessThresholds(orgId),
+    prisma.user.findUnique({ where: { id: athleteId }, select: { bodyWeightKg: true } }),
   ]);
 
   // Historial por ejercicio: última vez que se hizo (fuera de esta sesión) y mejor 1RM estimado.
@@ -91,6 +94,16 @@ export async function getSessionView(sessionId: string, athleteId: string, orgId
     }
     const e = estimate1RM(h.loadKg, h.reps, rpe);
     if (e && e > (best1RM[exId] ?? 0)) best1RM[exId] = e;
+  }
+
+  // Carga sugerida por RPE para cada ejercicio con carga (docs/autorregulacion-rpe.md).
+  const entries = groupHistory(history, rpeByExercise);
+  const suggestions: Record<string, LoadSuggestion> = {};
+  for (const b of session.blocks) {
+    for (const p of b.items) {
+      const s = suggestionFor(p, entries, athlete?.bodyWeightKg ?? null, date ?? undefined);
+      if (s) suggestions[p.id] = s;
+    }
   }
 
   return {
@@ -148,6 +161,7 @@ export async function getSessionView(sessionId: string, athleteId: string, orgId
     thresholds,
     lastByExercise,
     best1RM,
+    suggestions,
   };
 }
 

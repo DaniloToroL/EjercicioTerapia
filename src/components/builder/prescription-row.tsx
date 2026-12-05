@@ -138,10 +138,9 @@ export function PrescriptionRow({ item, readOnlyReason }: { item: BuilderPrescri
           <Cell
             label="Kg"
             value={item.loadKg != null ? String(item.loadKg).replace(".", ",") : ""}
-            placeholder="kg"
+            // Sin kg, el atleta recibe la carga calculada con su último RPE (y el RPE objetivo de esta fila, u 8).
+            placeholder={ex.loadType === "EXTERNAL" ? "auto" : "kg"}
             onSave={(v) => save({ loadKg: numOrNull(v) })}
-            // El atleta usa la carga que indica el entrenador: se resalta si falta en un ejercicio con carga externa.
-            className={cn(ex.loadType === "EXTERNAL" && item.loadKg == null && !item.loadPct && "border-amber-400 bg-amber-50 dark:bg-amber-950/30")}
           />
         ) : (
           <span className="text-center text-xs text-muted-foreground">{ex.loadType === "BAND" ? "banda" : ex.loadType === "CONTACTS" ? "cont." : "-"}</span>
