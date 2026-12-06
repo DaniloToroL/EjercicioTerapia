@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -90,23 +91,110 @@ export function oauthError(error: string, description: string, status = 400) {
   return jsonResponse({ error, error_description: description }, status);
 }
 
-/** Emite un par de tokens (acceso y refresco) para un cliente y usuario. */
-export async function issueTokens(clientId: string, userId: string, scope: string) {
+/**
+ * Emite un token de acceso para un cliente y usuario, con token de refresco salvo que se pida lo
+ * contrario (la conexión automática no lleva refresco: Claude pide otro token cuando vence).
+ */
+export async function issueTokens(clientId: string, userId: string, scope: string, { refresh = true } = {}) {
+  await cleanupExpired();
   const access = randomToken("et_at");
-  const refresh = randomToken("et_rt");
+  const refreshToken = refresh ? randomToken("et_rt") : null;
   const now = Date.now();
   await prisma.oAuthToken.create({
     data: {
       accessHash: sha256(access),
-      refreshHash: sha256(refresh),
+      refreshHash: refreshToken ? sha256(refreshToken) : null,
       clientId,
       userId,
       scope,
       accessExpiresAt: new Date(now + ACCESS_TTL_S * 1000),
-      refreshExpiresAt: new Date(now + REFRESH_TTL_MS),
+      refreshExpiresAt: refreshToken ? new Date(now + REFRESH_TTL_MS) : null,
     },
   });
-  return { access_token: access, token_type: "Bearer", expires_in: ACCESS_TTL_S, refresh_token: refresh, scope };
+  return { access_token: access, token_type: "Bearer", expires_in: ACCESS_TTL_S, ...(refreshToken ? { refresh_token: refreshToken } : {}), scope };
+}
+
+/** Borra códigos, tokens y aserciones vencidos hace más de un día. */
+async function cleanupExpired() {
+  const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  await prisma.oAuthCode.deleteMany({ where: { expiresAt: { lt: dayAgo } } });
+  await prisma.oAuthToken.deleteMany({
+    where: { OR: [{ refreshExpiresAt: { lt: dayAgo } }, { refreshExpiresAt: null, accessExpiresAt: { lt: dayAgo } }] },
+  });
+  await prisma.oAuthAssertion.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+}
+
+// ---------- Clientes ----------
+
+/**
+ * Hosts cuyos documentos de metadatos de cliente (CIMD) se aceptan: el client_id es la URL del
+ * documento. Se limita a hosts conocidos para no hacer pedidos a cualquier dirección.
+ */
+const CIMD_HOSTS = (process.env.OAUTH_CIMD_HOSTS ?? "claude.ai").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+const CIMD_TTL_MS = 60 * 60 * 1000;
+const cimdFetched = new Map<string, number>();
+
+export function isCimdClientId(clientId: string) {
+  try {
+    const u = new URL(clientId);
+    return u.protocol === "https:" && u.pathname.length > 1 && !u.hash && !u.username && CIMD_HOSTS.includes(u.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+const cimdSchema = z.object({
+  client_id: z.string(),
+  client_name: z.string().max(200).optional(),
+  redirect_uris: z.array(z.string().max(500)).min(1).max(20),
+  token_endpoint_auth_method: z.string().optional(),
+});
+
+/** Descarga el documento del cliente y lo guarda como cliente registrado. */
+async function loadCimdClient(clientId: string) {
+  const res = await fetch(clientId, { redirect: "error", signal: AbortSignal.timeout(5000), headers: { accept: "application/json" } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const text = await res.text();
+  if (text.length > 64 * 1024) throw new Error("documento demasiado grande");
+  const doc = cimdSchema.parse(JSON.parse(text));
+  if (doc.client_id !== clientId) throw new Error("client_id del documento no coincide con su URL");
+  if ((doc.token_endpoint_auth_method ?? "none") !== "none") throw new Error("solo clientes públicos");
+  const redirectUris = doc.redirect_uris.filter(validRedirectUri);
+  const data = { name: doc.client_name || new URL(clientId).hostname, redirectUris, authMethod: "none", secretHash: null };
+  const client = await prisma.oAuthClient.upsert({ where: { id: clientId }, create: { id: clientId, ...data }, update: data });
+  cimdFetched.set(clientId, Date.now());
+  return client;
+}
+
+/** Cliente por client_id: registrado por DCR, o un documento de metadatos (CIMD) de un host aceptado. */
+export async function getClient(clientId: string) {
+  if (!isCimdClientId(clientId)) return prisma.oAuthClient.findUnique({ where: { id: clientId } });
+  const cached = cimdFetched.get(clientId);
+  if (cached && Date.now() - cached < CIMD_TTL_MS) {
+    const client = await prisma.oAuthClient.findUnique({ where: { id: clientId } });
+    if (client) return client;
+  }
+  try {
+    return await loadCimdClient(clientId);
+  } catch (e) {
+    console.error("[oauth] documento de cliente", clientId, e instanceof Error ? e.message : e);
+    // Si el host no responde, se usa la copia guardada.
+    return prisma.oAuthClient.findUnique({ where: { id: clientId } });
+  }
+}
+
+/** Indicador de recurso (RFC 8707): debe ser este servidor MCP, sin importar barra final, mayúsculas del host o puerto por defecto. */
+export function resourceMatches(resource: string, request?: Request) {
+  const norm = (value: string) => {
+    try {
+      const u = new URL(value);
+      return `${u.protocol}//${u.host.toLowerCase()}${u.pathname.replace(/\/+$/, "")}${u.search}`;
+    } catch {
+      return null;
+    }
+  };
+  const r = norm(resource);
+  return r != null && (r === norm(mcpUrl(request)) || r === norm(baseUrl(request)));
 }
 
 export type McpUser = { id: string; name: string; orgId: string; role: "OWNER" | "COACH" };
@@ -174,7 +262,7 @@ export async function validateAuthorize(
 ): Promise<{ ok: true; params: AuthorizeParams } | { ok: false; fatal: string } | { ok: false; redirect: string }> {
   const clientId = get("client_id");
   if (!clientId) return { ok: false, fatal: "Falta client_id." };
-  const client = await prisma.oAuthClient.findUnique({ where: { id: clientId } });
+  const client = await getClient(clientId);
   if (!client) return { ok: false, fatal: "El agente no está registrado. Vuelve a conectarlo desde el agente." };
   const requested = get("redirect_uri");
   const redirectUri = requested ?? (client.redirectUris.length === 1 ? client.redirectUris[0] : null);
@@ -194,7 +282,7 @@ export async function validateAuthorize(
     return back("invalid_request", "Se requiere PKCE con code_challenge_method=S256");
   }
   const resource = get("resource");
-  if (resource && ![mcpUrl(request), baseUrl(request)].includes(resource.replace(/\/+$/, ""))) {
+  if (resource && !resourceMatches(resource, request)) {
     return back("invalid_target", "resource no corresponde a este servidor");
   }
   return { ok: true, params: { clientId: client.id, clientName: client.name, redirectUri, state, codeChallenge, scope: MCP_SCOPE } };
@@ -203,10 +291,7 @@ export async function validateAuthorize(
 /** Crea el código de autorización y devuelve la URL de retorno al agente. */
 export async function authorizationRedirect(p: AuthorizeParams, userId: string, request?: Request) {
   const code = randomToken("et_code");
-  // Limpieza de códigos y tokens vencidos hace más de un día.
-  const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  await prisma.oAuthCode.deleteMany({ where: { expiresAt: { lt: dayAgo } } });
-  await prisma.oAuthToken.deleteMany({ where: { refreshExpiresAt: { lt: dayAgo } } });
+  await cleanupExpired();
   await prisma.oAuthCode.create({
     data: {
       codeHash: sha256(code),

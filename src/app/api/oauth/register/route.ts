@@ -1,5 +1,6 @@
 import { randomBytes } from "crypto";
 import { z } from "zod";
+import { JWT_BEARER_GRANT } from "@/lib/ema";
 import { prisma } from "@/lib/prisma";
 import { corsPreflight, jsonResponse, oauthError, registrationAllowed, sha256, validRedirectUri } from "@/lib/oauth";
 
@@ -25,8 +26,9 @@ export async function POST(request: Request) {
   const d = parsed.data;
   const bad = d.redirect_uris.find((u) => !validRedirectUri(u));
   if (bad) return oauthError("invalid_redirect_uri", `redirect_uri no permitida: ${bad}`);
-  if (d.grant_types?.some((g) => g !== "authorization_code" && g !== "refresh_token")) {
-    return oauthError("invalid_client_metadata", "Solo se aceptan authorization_code y refresh_token");
+  const grants = ["authorization_code", "refresh_token", JWT_BEARER_GRANT];
+  if (d.grant_types?.some((g) => !grants.includes(g))) {
+    return oauthError("invalid_client_metadata", `Solo se aceptan ${grants.join(", ")}`);
   }
   if (d.response_types?.some((r) => r !== "code")) return oauthError("invalid_client_metadata", "Solo se acepta response_type code");
 
@@ -42,7 +44,7 @@ export async function POST(request: Request) {
       client_name: client.name,
       redirect_uris: client.redirectUris,
       token_endpoint_auth_method: authMethod,
-      grant_types: ["authorization_code", "refresh_token"],
+      grant_types: d.grant_types ?? ["authorization_code", "refresh_token"],
       response_types: ["code"],
       ...(secret ? { client_secret: secret, client_secret_expires_at: 0 } : {}),
     },
