@@ -1,12 +1,15 @@
 "use client";
 
-import { Timer, X } from "lucide-react";
+import { Timer } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { formatElapsed } from "@/components/athlete/session-clock";
 
-export function RestTimer({ endsAt, onClose, onAdd }: { endsAt: number; onClose: () => void; onAdd: (sec: number) => void }) {
+const PRESETS = [90, 120, 180];
+
+function Countdown({ endsAt, onAdd, onStop }: { endsAt: number; onAdd: (sec: number) => void; onStop: () => void }) {
   const [now, setNow] = useState(() => Date.now());
-  const left = Math.max(0, Math.round((endsAt - now) / 1000));
+  const left = Math.max(0, endsAt - now);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 250);
@@ -16,24 +19,58 @@ export function RestTimer({ endsAt, onClose, onAdd }: { endsAt: number; onClose:
   useEffect(() => {
     if (left === 0) {
       navigator.vibrate?.([200, 100, 200]);
-      const t = setTimeout(onClose, 1500);
+      const t = setTimeout(onStop, 1500);
       return () => clearTimeout(t);
     }
-  }, [left, onClose]);
+  }, [left, onStop]);
 
+  if (left === 0) {
+    return <span className="flex-1 text-sm font-semibold text-emerald-600 dark:text-emerald-400">Descanso terminado</span>;
+  }
+  return (
+    <>
+      <span className="flex-1 text-sm">
+        Descanso <span className="text-base font-semibold tabular-nums">{formatElapsed(left + 999)}</span>
+      </span>
+      <Button size="sm" variant="outline" className="h-9" onClick={() => onAdd(30)}>
+        +30 s
+      </Button>
+      <Button size="sm" variant="secondary" className="h-9" onClick={onStop}>
+        Saltar
+      </Button>
+    </>
+  );
+}
+
+/** Barra de descanso fija sobre las pestañas: cuenta regresiva o, si está detenida, accesos para iniciarla. */
+export function RestBar({
+  endsAt,
+  onStart,
+  onAdd,
+  onStop,
+}: {
+  endsAt: number | null;
+  onStart: (sec: number) => void;
+  onAdd: (sec: number) => void;
+  onStop: () => void;
+}) {
   return (
     <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 px-4">
-      <div className="mx-auto flex max-w-lg items-center gap-3 rounded-xl bg-neutral-900 px-4 py-3 text-white shadow-xl">
-        <Timer className="size-5 text-amber-400" />
-        <span className="flex-1 text-sm">
-          Descanso <span className="text-lg font-semibold tabular-nums">{`${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</span>
-        </span>
-        <Button size="sm" variant="secondary" onClick={() => onAdd(15)}>
-          +15 s
-        </Button>
-        <Button size="icon-sm" variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={onClose} aria-label="Cerrar temporizador">
-          <X />
-        </Button>
+      <div className="mx-auto flex h-14 max-w-lg items-center gap-2 rounded-xl border bg-card/95 px-3 shadow-lg backdrop-blur">
+        <Timer className={endsAt ? "size-5 text-emerald-600 dark:text-emerald-400" : "size-5 text-muted-foreground"} />
+        {endsAt ? (
+          // La clave reinicia el contador con la hora actual cada vez que cambia el fin.
+          <Countdown key={endsAt} endsAt={endsAt} onAdd={onAdd} onStop={onStop} />
+        ) : (
+          <>
+            <span className="flex-1 text-sm text-muted-foreground">Descanso</span>
+            {PRESETS.map((s) => (
+              <Button key={s} size="sm" variant="outline" className="h-9 tabular-nums" onClick={() => onStart(s)}>
+                {formatElapsed(s * 1000)}
+              </Button>
+            ))}
+          </>
+        )}
       </div>
     </div>
   );

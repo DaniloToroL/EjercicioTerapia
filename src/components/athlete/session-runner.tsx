@@ -1,11 +1,14 @@
 "use client";
 
-import { Check, CheckCheck, Gauge, History, Play, Plus } from "lucide-react";
+import { Check, CheckCheck, ChevronDown, Gauge, History, Info, Play, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { finishWorkout, reopenWorkout } from "@/actions/workouts";
-import { RestTimer } from "@/components/athlete/rest-timer";
+import { RestBar } from "@/components/athlete/rest-timer";
+import { SessionClock } from "@/components/athlete/session-clock";
+import { type EditField, type EditKey, SetEditDialog } from "@/components/athlete/set-edit-dialog";
+import { StopwatchDial } from "@/components/athlete/stopwatch-dial";
 import { WellnessForm } from "@/components/athlete/wellness-form";
 import { VideoPlayer } from "@/components/video-player";
 import { Button } from "@/components/ui/button";
@@ -27,7 +30,10 @@ type SetState = { reps: string; loadKg: string; seconds: string; done: boolean; 
 type Baseline = { reps: string; loadKg: string; seconds: string };
 
 const OFFLINE_MSG = "Sin señal: quedó guardado en el teléfono y se enviará al volver la conexión.";
+const RPE_OPTIONS = [6, 7, 8, 9, 10];
+const DOUBLE_TAP_MS = 350;
 const key = (rxId: string, n: number) => `${rxId}:${n}`;
+const restKey = (sessionId: string) => `descanso:${sessionId}`;
 const str = (v: number | null | undefined) => (v == null ? "" : String(v).replace(".", ","));
 const num = (v: string) => {
   const t = v.trim().replace(",", ".");
@@ -36,9 +42,9 @@ const num = (v: string) => {
   return Number.isFinite(n) ? n : null;
 };
 
-/** Fin del descanso en milisegundos. Fuera del componente porque depende del reloj. */
-function restEndsAt(seconds: number) {
-  return Date.now() + seconds * 1000;
+/** Hora actual. Fuera del componente porque depende del reloj; solo se usa en eventos. */
+function clock() {
+  return Date.now();
 }
 
 function roundTo(value: number, step = 2.5) {
@@ -50,6 +56,22 @@ function prescribedKg(p: Prescription, best1RM: number | undefined) {
   if (p.loadKg != null) return p.loadKg;
   if (p.loadPct && best1RM) return roundTo((p.loadPct / 100) * best1RM);
   return null;
+}
+
+/** Con columna de kilos: carga externa, o peso corporal con lastre indicado o sugerido. */
+function hasKgFor(p: Prescription, suggestion: Suggestion | undefined) {
+  const t = p.exercise.loadType;
+  return t === "EXTERNAL" || (t === "BODYWEIGHT" && (p.loadKg != null || !!suggestion));
+}
+
+/** El RPE se pide donde importa: con objetivo del entrenador o con carga externa. */
+function needsRpe(p: Prescription) {
+  return p.rpeTarget != null || p.exercise.loadType === "EXTERNAL";
+}
+
+/** Descanso que se inicia solo al marcar una serie: el indicado o, con carga externa, 2 minutos. */
+function defaultRest(p: Prescription) {
+  return p.restSec ?? (p.exercise.loadType === "EXTERNAL" ? 120 : null);
 }
 
 /** De dónde sale la carga sugerida: "19 nov: 8x75 a RPE 9; para 6 reps a RPE 8". */
@@ -78,44 +100,68 @@ function lastText(last: LastTime | undefined, isTime: boolean) {
   return `${formatDateShort(last.date)}: ${sets.join(", ")}${last.rpe != null ? `, RPE ${formatNumber(last.rpe, 1)}` : ""}`;
 }
 
-/** Celda de la tabla: muestra lo indicado y se edita tocándola. Marca la diferencia si se hizo más o menos. */
-function ValueCell({
+/** Resumen de una fila cerrada: "3×5 · 105 kg". Si ya está hecho, con lo que se registró. */
+function summaryText(p: Prescription, first: SetState | undefined, count: number, complete: boolean, hasKg: boolean) {
+  const t = p.exercise.loadType;
+  const unit = t === "TIME" ? " s" : t === "DISTANCE" ? " m" : "";
+  const amount = t === "TIME" ? first?.seconds : first?.reps;
+  const reps = complete && amount ? `${amount}${unit}` : p.repsText || (amount ? `${amount}${unit}` : "-");
+  const kg = hasKg && first?.loadKg ? ` · ${first.loadKg} kg` : "";
+  return `${count}×${reps}${kg}`;
+}
+
+/** Estado al final de cada fila: hecho, avance o pendiente. */
+function Status({ done, count }: { done: number; count: number }) {
+  if (done >= count) {
+    return (
+      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+        <Check className="size-3" strokeWidth={3} />
+      </span>
+    );
+  }
+  if (done > 0) return <span className="min-w-5 shrink-0 text-right text-xs font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">{done}/{count}</span>;
+  return <span className="size-5 shrink-0 rounded-full border-2 border-muted-foreground/40" />;
+}
+
+/** Número de una serie. Doble toque abre el modal para cambiarlo; marca la diferencia con lo indicado. */
+function TapValue({
   value,
   baseline,
-  onChange,
-  onCommit,
+  suffix = "",
+  onEdit,
   disabled,
   label,
-  inputMode = "decimal",
 }: {
   value: string;
   baseline: string;
-  onChange: (v: string) => void;
-  onCommit: () => void;
+  suffix?: string;
+  onEdit: () => void;
   disabled: boolean;
   label: string;
-  inputMode?: "decimal" | "numeric";
 }) {
+  const lastTap = useRef(0);
   const v = num(value);
   const b = num(baseline);
   const delta = v != null && b != null && v !== b ? v - b : null;
   return (
-    <div className="relative">
-      <input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={onCommit}
-        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-        disabled={disabled}
-        inputMode={inputMode}
-        placeholder="-"
-        aria-label={label}
-        className="h-9 w-full rounded-md border border-dashed border-transparent border-b-muted-foreground/40 bg-transparent text-center text-base tabular-nums outline-none focus:border-solid focus:border-ring focus:bg-background disabled:border-b-transparent"
-      />
+    <button
+      type="button"
+      disabled={disabled}
+      aria-label={`${label}: ${value || "sin dato"}. Doble toque para cambiar.`}
+      onClick={(e) => {
+        // Con teclado (detail 0) se abre directo; con el dedo o el mouse, al segundo toque seguido.
+        if (e.detail === 0 || e.timeStamp - lastTap.current < DOUBLE_TAP_MS) {
+          lastTap.current = 0;
+          onEdit();
+        } else lastTap.current = e.timeStamp;
+      }}
+      className="relative h-9 w-full touch-manipulation rounded-md text-center text-base tabular-nums select-none enabled:active:bg-muted disabled:cursor-default"
+    >
+      {value ? `${value}${suffix}` : "-"}
       {delta != null && (
         <span
           className={cn(
-            "pointer-events-none absolute -top-0.5 right-0.5 text-[10px] font-semibold tabular-nums",
+            "pointer-events-none absolute top-0 right-1 text-[10px] font-semibold tabular-nums",
             delta > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400",
           )}
         >
@@ -123,24 +169,30 @@ function ValueCell({
           {formatNumber(Math.abs(delta), 1)}
         </span>
       )}
-    </div>
+    </button>
   );
 }
 
-/** Escala 1 a 10 en una sola fila. Tocar el valor elegido lo borra. */
-function RpeScale({
-  value,
-  target,
-  onChange,
-  disabled,
-  large,
-}: {
-  value: number | null;
-  target?: number | null;
-  onChange: (v: number | null) => void;
-  disabled?: boolean;
-  large?: boolean;
-}) {
+function SetCheck({ s, n, onToggle, disabled }: { s: SetState; n: number; onToggle: () => void; disabled: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      disabled={disabled}
+      aria-pressed={s.done}
+      aria-label={s.done ? `Serie ${n} hecha` : `Marcar serie ${n} como hecha`}
+      className={cn(
+        "inline-flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors",
+        s.done ? (s.queued ? "border-amber-500 bg-amber-500 text-white" : "border-emerald-600 bg-emerald-600 text-white") : "border-muted-foreground/50 enabled:hover:bg-muted",
+      )}
+    >
+      <Check className={cn("size-4", !s.done && "opacity-30")} />
+    </button>
+  );
+}
+
+/** Escala 1 a 10 en una sola fila (RPE de la sesión). Tocar el valor elegido lo borra. */
+function RpeScale({ value, onChange, large }: { value: number | null; onChange: (v: number | null) => void; large?: boolean }) {
   return (
     <div className="flex min-w-0 flex-1 overflow-hidden rounded-md border" role="radiogroup" aria-label="RPE">
       {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
@@ -149,85 +201,133 @@ function RpeScale({
           type="button"
           role="radio"
           aria-checked={value === n}
-          aria-label={`RPE ${n}${target === n ? " (objetivo)" : ""}`}
-          disabled={disabled}
+          aria-label={`RPE ${n}`}
           onClick={() => onChange(value === n ? null : n)}
           className={cn(
-            "relative flex-1 border-l tabular-nums transition-colors first:border-l-0 disabled:cursor-default",
+            "relative flex-1 border-l tabular-nums transition-colors first:border-l-0",
             large ? "h-11 text-base font-semibold" : "h-8 text-sm",
-            value === n ? "bg-primary text-primary-foreground" : "enabled:hover:bg-muted",
+            value === n ? "bg-primary text-primary-foreground" : "hover:bg-muted",
           )}
         >
           {n}
-          {target === n && value !== n && <span className="absolute bottom-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-current" />}
         </button>
       ))}
     </div>
   );
 }
 
+/** RPE de un ejercicio: 6 a 10 en botones separados; el objetivo lleva un punto. */
+function RpePills({ value, target, onChange, disabled }: { value: number | null; target: number | null; onChange: (v: number | null) => void; disabled: boolean }) {
+  const options = [...new Set([...RPE_OPTIONS, ...(value != null ? [value] : [])])].sort((a, b) => a - b);
+  return (
+    <div className="flex min-w-0 flex-1 gap-1.5" role="radiogroup" aria-label="RPE">
+      {options.map((n) => (
+        <button
+          key={n}
+          type="button"
+          role="radio"
+          aria-checked={value === n}
+          aria-label={`RPE ${formatNumber(n, 1)}${target === n ? " (objetivo)" : ""}`}
+          disabled={disabled}
+          onClick={() => onChange(value === n ? null : n)}
+          className={cn(
+            "relative h-9 flex-1 rounded-md border text-sm tabular-nums transition-colors disabled:cursor-default",
+            value === n ? "border-primary bg-primary font-semibold text-primary-foreground" : "enabled:hover:bg-muted",
+            target === n && value !== n && "border-foreground/50",
+          )}
+        >
+          {formatNumber(n, 1)}
+          {target === n && value !== n && <span className="absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-current" />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Ejercicio cerrado: una línea con nombre, resumen y estado al final. */
+function ExerciseRow({ p, summary, done, count, onOpen }: { p: Prescription; summary: string; done: number; count: number; onOpen: () => void }) {
+  const complete = done >= count;
+  return (
+    <button type="button" onClick={onOpen} className="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left transition-colors active:bg-muted/50">
+      <span className={cn("min-w-0 flex-1 truncate text-sm", complete && "text-muted-foreground")}>
+        {p.group && <span className="mr-1.5 rounded bg-muted px-1 text-xs font-semibold">{p.group}</span>}
+        {p.exercise.name}
+      </span>
+      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{summary}</span>
+      <Status done={done} count={count} />
+    </button>
+  );
+}
+
+/** Ejercicio abierto: series en filas compactas (o cronómetro si es por tiempo) y RPE. */
 function ExerciseItem({
   p,
   sets,
   baseline,
   count,
+  hasKg,
   rpe,
   last,
   suggestion,
   disabled,
-  onChange,
-  onCommit,
+  onCollapse,
+  onEdit,
   onToggle,
   onMarkAll,
   onAddSet,
   onRpe,
   onUseSuggestion,
+  onSaveTimed,
 }: {
   p: Prescription;
   sets: Record<string, SetState>;
   baseline: Baseline;
   count: number;
+  hasKg: boolean;
   rpe: number | null;
   last: LastTime | undefined;
   suggestion: Suggestion | undefined;
   disabled: boolean;
-  onChange: (n: number, patch: Partial<SetState>) => void;
-  onCommit: (n: number) => void;
+  onCollapse: () => void;
+  onEdit: (n: number, focus: EditKey) => void;
   onToggle: (n: number) => void;
   onMarkAll: () => void;
   onAddSet: () => void;
   onRpe: (v: number | null) => void;
   onUseSuggestion: () => void;
+  onSaveTimed: (seconds: number) => void;
 }) {
   const [showVideo, setShowVideo] = useState(false);
   const ex = p.exercise;
   const isTime = ex.loadType === "TIME";
-  const hasKg = ex.loadType === "EXTERNAL" || (ex.loadType === "BODYWEIGHT" && (p.loadKg != null || !!suggestion));
   const rows = Array.from({ length: count }, (_, i) => i + 1);
   const done = rows.filter((n) => sets[key(p.id, n)]?.done).length;
   const allDone = done >= count;
-  const extra = extras(p);
+  const nextSet = rows.find((n) => !sets[key(p.id, n)]?.done) ?? count + 1;
+  const sub = [p.repsText && `${p.sets}×${p.repsText}`, p.rpeTarget != null && `RPE ${formatNumber(p.rpeTarget, 1)}`, extras(p)].filter(Boolean).join(" · ");
   const history = lastText(last, isTime);
+  const missingRpe = allDone && needsRpe(p) && rpe == null && !disabled;
   // Carga sugerida por RPE: si el entrenador no puso kg ya viene cargada en la tabla; si puso otra, se puede usar.
   const coachKg = num(baseline.loadKg);
   const pendingDiffers = rows.some((n) => {
     const s = sets[key(p.id, n)];
     return s && !s.done && num(s.loadKg) !== suggestion?.kg;
   });
-  const repsLabel = isTime ? "Seg" : ex.loadType === "DISTANCE" ? "Metros" : p.repsText && p.repsMin !== p.repsMax ? `Reps (${p.repsText})` : "Reps";
+  const repsLabel = ex.loadType === "DISTANCE" ? "Metros" : "Reps";
+  const cols = hasKg ? "grid-cols-[1.75rem_1fr_1fr_2.5rem]" : "grid-cols-[1.75rem_1fr_2.5rem]";
 
   return (
-    <div className="space-y-2 p-3">
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="leading-snug font-medium">
+    <div className="space-y-2.5 bg-muted/20 p-3">
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={onCollapse} aria-expanded="true" className="min-w-0 flex-1 text-left">
+          <p className="leading-snug font-semibold">
             {p.group && <span className="mr-1.5 rounded bg-muted px-1 text-xs font-semibold">{p.group}</span>}
             {ex.name}
           </p>
-          {extra && <p className="text-xs text-muted-foreground">{extra}</p>}
-        </div>
+          {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
+        </button>
         {ex.videoProvider !== "NONE" && (
-          <Button variant={showVideo ? "secondary" : "ghost"} size="icon-sm" onClick={() => setShowVideo((v) => !v)} aria-label={showVideo ? "Ocultar video" : "Ver video"}>
+          <Button variant={showVideo ? "secondary" : "ghost"} size="icon" onClick={() => setShowVideo((v) => !v)} aria-label={showVideo ? "Ocultar video" : "Ver video"}>
             <Play />
           </Button>
         )}
@@ -248,7 +348,7 @@ function ExerciseItem({
 
       {p.notes && <p className="text-xs text-amber-800 dark:text-amber-300">{p.notes}</p>}
       {suggestion && hasKg && (
-        <div className="flex items-start gap-2 rounded-md bg-muted/50 px-2 py-1.5 text-xs">
+        <div className="flex items-start gap-2 rounded-md bg-muted/60 px-2 py-1.5 text-xs">
           <Gauge className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
           <div className="min-w-0 flex-1">
             <p>
@@ -266,81 +366,65 @@ function ExerciseItem({
       )}
       {showVideo && <VideoPlayer provider={ex.videoProvider} url={ex.videoUrl} title={ex.name} autoLoad />}
 
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-xs text-muted-foreground">
-            <th className="w-12 pb-1 text-left font-normal">Serie</th>
-            <th className="pb-1 font-normal">{repsLabel}</th>
-            {hasKg && <th className="pb-1 font-normal">{ex.loadType === "BODYWEIGHT" ? "Lastre kg" : "Kg"}</th>}
-            <th className="w-11 pb-1" />
-          </tr>
-        </thead>
-        <tbody>
+      {isTime ? (
+        <div className="space-y-3 pt-1">
+          <StopwatchDial target={num(baseline.seconds)} setNumber={nextSet} disabled={disabled} onSave={onSaveTimed} />
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {rows.map((n) => {
+              const s = sets[key(p.id, n)];
+              if (!s) return null;
+              return (
+                <div key={n} className={cn("flex h-10 items-center gap-1 rounded-full border pr-1 pl-3", s.done && "border-emerald-600/40 bg-emerald-500/10")}>
+                  <span className="text-xs text-muted-foreground">{n}</span>
+                  <div className="w-14">
+                    <TapValue value={s.seconds} baseline={baseline.seconds} suffix=" s" onEdit={() => onEdit(n, "seconds")} disabled={disabled} label={`Serie ${n}, segundos`} />
+                  </div>
+                  <SetCheck s={s} n={n} onToggle={() => onToggle(n)} disabled={disabled} />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-1">
+          <div className={cn("grid items-center gap-1 text-xs text-muted-foreground", cols)}>
+            <span className="pl-2">#</span>
+            <span className="text-center">{repsLabel}</span>
+            {hasKg && <span className="text-center">{ex.loadType === "BODYWEIGHT" ? "Lastre kg" : "Kg"}</span>}
+            <span />
+          </div>
           {rows.map((n) => {
             const s = sets[key(p.id, n)];
             if (!s) return null;
             return (
-              <tr key={n} className={cn("transition-colors", s.done && "bg-emerald-50 dark:bg-emerald-950/30")}>
-                <td className="py-0.5 pl-2 text-muted-foreground tabular-nums">{n}</td>
-                <td className="px-1 py-0.5">
-                  <ValueCell
-                    value={isTime ? s.seconds : s.reps}
-                    baseline={isTime ? baseline.seconds : baseline.reps}
-                    onChange={(v) => onChange(n, isTime ? { seconds: v } : { reps: v })}
-                    onCommit={() => onCommit(n)}
-                    disabled={disabled}
-                    inputMode="numeric"
-                    label={`Serie ${n}, ${isTime ? "segundos" : "repeticiones"}`}
-                  />
-                </td>
-                {hasKg && (
-                  <td className="px-1 py-0.5">
-                    <ValueCell
-                      value={s.loadKg}
-                      baseline={baseline.loadKg}
-                      onChange={(v) => onChange(n, { loadKg: v })}
-                      onCommit={() => onCommit(n)}
-                      disabled={disabled}
-                      label={`Serie ${n}, kg`}
-                    />
-                  </td>
-                )}
-                <td className="py-0.5 pr-1 text-right">
-                  <button
-                    type="button"
-                    onClick={() => onToggle(n)}
-                    disabled={disabled}
-                    aria-pressed={s.done}
-                    aria-label={s.done ? `Serie ${n} hecha` : `Marcar serie ${n} como hecha`}
-                    className={cn(
-                      "inline-flex size-8 items-center justify-center rounded-full border transition-colors",
-                      s.done ? (s.queued ? "border-amber-500 bg-amber-500 text-white" : "border-emerald-600 bg-emerald-600 text-white") : "enabled:hover:bg-muted",
-                    )}
-                  >
-                    <Check className="size-4" />
-                  </button>
-                </td>
-              </tr>
+              <div key={n} className={cn("grid items-center gap-1 rounded-md transition-colors", cols, s.done ? "bg-emerald-500/10" : "bg-muted/50")}>
+                <span className="pl-2 text-sm text-muted-foreground tabular-nums">{n}</span>
+                <TapValue value={s.reps} baseline={baseline.reps} onEdit={() => onEdit(n, "reps")} disabled={disabled} label={`Serie ${n}, ${repsLabel.toLowerCase()}`} />
+                {hasKg && <TapValue value={s.loadKg} baseline={baseline.loadKg} onEdit={() => onEdit(n, "loadKg")} disabled={disabled} label={`Serie ${n}, kilos`} />}
+                <div className="flex justify-end pr-1">
+                  <SetCheck s={s} n={n} onToggle={() => onToggle(n)} disabled={disabled} />
+                </div>
+              </div>
             );
           })}
-        </tbody>
-      </table>
-
-      {/* El RPE se pide donde importa: con objetivo del entrenador o con carga externa. */}
-      {(p.rpeTarget != null || ex.loadType === "EXTERNAL" || rpe != null) && (
-        <div className="flex items-center gap-2">
-          <span className="w-9 shrink-0 text-xs leading-tight text-muted-foreground">
-            RPE
-            {p.rpeTarget != null && <span className="block">obj. {formatNumber(p.rpeTarget, 1)}</span>}
-          </span>
-          <RpeScale value={rpe} target={p.rpeTarget} onChange={onRpe} disabled={disabled} />
         </div>
       )}
+
+      {(needsRpe(p) || rpe != null) && (
+        <div className="flex items-center gap-2 pt-1">
+          <span className={cn("w-10 shrink-0 text-xs leading-tight", missingRpe ? "font-semibold text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>
+            RPE
+            {p.rpeTarget != null && <span className="block font-normal">obj. {formatNumber(p.rpeTarget, 1)}</span>}
+          </span>
+          <RpePills value={rpe} target={p.rpeTarget} onChange={onRpe} disabled={disabled} />
+        </div>
+      )}
+      {missingRpe && <p className="text-xs text-amber-700 dark:text-amber-300">Marca el RPE para pasar al siguiente ejercicio.</p>}
 
       {(history || !disabled) && (
         <div className="flex items-center justify-between gap-3">
           {!disabled ? (
-            <button type="button" onClick={onAddSet} className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+            <button type="button" onClick={onAddSet} className="flex h-8 shrink-0 items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
               <Plus className="size-3.5" /> Serie
             </button>
           ) : (
@@ -363,11 +447,13 @@ function buildInitial(view: SessionView) {
   const counts: Record<string, number> = {};
   const baselines: Record<string, Baseline> = {};
   const rpe: Record<string, number | null> = {};
+  const blockStarts: Record<string, number> = {};
   const logged = new Map((view.workout?.sets ?? []).map((s) => [key(s.prescriptionId, s.setNumber), s]));
+  let openId: string | null = null;
   for (const b of view.session.blocks) {
     for (const p of b.items) {
-      const maxLogged = Math.max(0, ...(view.workout?.sets ?? []).filter((s) => s.prescriptionId === p.id).map((s) => s.setNumber));
-      const count = Math.max(p.sets, maxLogged);
+      const mine = (view.workout?.sets ?? []).filter((s) => s.prescriptionId === p.id);
+      const count = Math.max(p.sets, 0, ...mine.map((s) => s.setNumber));
       counts[p.id] = count;
       const isTime = p.exercise.loadType === "TIME";
       const target = str(p.repsMax ?? p.repsMin);
@@ -376,13 +462,29 @@ function buildInitial(view: SessionView) {
       const base: Baseline = { reps: isTime ? "" : target, seconds: isTime ? target : "", loadKg: str(kg) };
       baselines[p.id] = base;
       rpe[p.id] = view.workout?.exerciseRpe[p.id] ?? null;
+      let done = 0;
       for (let n = 1; n <= count; n++) {
         const l = logged.get(key(p.id, n));
         state[key(p.id, n)] = l ? { reps: str(l.reps), loadKg: str(l.loadKg), seconds: str(l.seconds), done: l.done } : { ...base, done: false };
+        if (l?.done) done++;
+      }
+      if (done < count && !openId) openId = p.id;
+      // El bloque empezó con su primera serie hecha.
+      for (const s of mine) {
+        const at = Date.parse(s.at);
+        if (s.done && (!blockStarts[b.id] || at < blockStarts[b.id])) blockStarts[b.id] = at;
       }
     }
   }
-  return { state, counts, baselines, rpe };
+  return {
+    state,
+    counts,
+    baselines,
+    rpe,
+    blockStarts,
+    openId: view.workout?.completedAt ? null : openId,
+    sessionStart: view.workout ? Date.parse(view.workout.startedAt) : null,
+  };
 }
 
 export function SessionRunner({ view }: { view: SessionView }) {
@@ -391,20 +493,34 @@ export function SessionRunner({ view }: { view: SessionView }) {
   const [sets, setSets] = useState(initial.state);
   const [counts, setCounts] = useState(initial.counts);
   const [rpe, setRpe] = useState(initial.rpe);
+  const [openId, setOpenId] = useState(initial.openId);
+  const [blockStarts, setBlockStarts] = useState(initial.blockStarts);
+  const [sessionStart, setSessionStart] = useState(initial.sessionStart);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [prevInitial, setPrevInitial] = useState(initial);
   if (initial !== prevInitial) {
     setPrevInitial(initial);
     setSets(initial.state);
     setCounts(initial.counts);
     setRpe(initial.rpe);
+    setOpenId(initial.openId);
+    setBlockStarts(initial.blockStarts);
+    setSessionStart(initial.sessionStart);
+    setExpanded({});
   }
   const [skipCheckin, setSkipCheckin] = useState(false);
-  const [timerEnd, setTimerEnd] = useState<number | null>(null);
+  const [restEnd, setRestEnd] = useState<number | null>(null);
+  const [editing, setEditing] = useState<{ rxId: string; n: number; focus: EditKey } | null>(null);
+  const [notesOpen, setNotesOpen] = useState(false);
   const [sessionRpe, setSessionRpe] = useState<number | null>(view.workout?.sessionRpe ?? null);
   const [finishing, setFinishing] = useState(false);
   const completed = !!view.workout?.completedAt;
-  const needsCheckin = !view.checkin && !completed && !skipCheckin;
+  // El check-in se pide antes de empezar; con series ya registradas no se vuelve a pedir.
+  const needsCheckin = !view.checkin && !view.workout && !skipCheckin;
   const sessionId = view.session.id;
+
+  const items = useMemo(() => view.session.blocks.flatMap((b) => b.items.map((p) => ({ p, blockId: b.id }))), [view]);
+  const byId = useMemo(() => new Map(items.map((x) => [x.p.id, x])), [items]);
 
   // Registros que quedaron en la cola offline de este teléfono.
   useEffect(() => {
@@ -422,6 +538,13 @@ export function SessionRunner({ view }: { view: SessionView }) {
     setRpe((prev) => ({ ...prev, ...Object.fromEntries(pending.rpes.map((r) => [r.prescriptionId, r.rpe])) }));
   }, [sessionId]);
 
+  // Un descanso en curso sigue al volver a abrir la app.
+  useEffect(() => {
+    const stored = Number(localStorage.getItem(restKey(sessionId)) ?? 0);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (stored > Date.now()) setRestEnd(stored);
+  }, [sessionId]);
+
   // Cuando la cola se vacía (volvió la señal), las series dejan de mostrarse como pendientes.
   useEffect(
     () =>
@@ -430,6 +553,30 @@ export function SessionRunner({ view }: { view: SessionView }) {
       }),
     [],
   );
+
+  // Al pasar al siguiente ejercicio se lleva a la vista (no al cargar la página).
+  const firstOpen = useRef(true);
+  useEffect(() => {
+    if (firstOpen.current) {
+      firstOpen.current = false;
+      return;
+    }
+    if (openId) document.getElementById(`ej-${openId}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [openId]);
+
+  const setRest = useCallback(
+    (endsAt: number | null) => {
+      setRestEnd(endsAt);
+      try {
+        if (endsAt) localStorage.setItem(restKey(sessionId), String(endsAt));
+        else localStorage.removeItem(restKey(sessionId));
+      } catch {
+        // Sin almacenamiento (modo privado): el descanso solo vive en pantalla.
+      }
+    },
+    [sessionId],
+  );
+  const stopRest = useCallback(() => setRest(null), [setRest]);
 
   const persist = useCallback(
     async (rxId: string, n: number, s: SetState) => {
@@ -449,39 +596,84 @@ export function SessionRunner({ view }: { view: SessionView }) {
     [sessionId],
   );
 
-  function change(rxId: string, n: number, patch: Partial<SetState>) {
-    setSets((prev) => ({ ...prev, [key(rxId, n)]: { ...prev[key(rxId, n)], ...patch } }));
+  const countOf = (rxId: string) => counts[rxId] ?? byId.get(rxId)?.p.sets ?? 0;
+  function doneOf(rxId: string, s: Record<string, SetState> = sets) {
+    let d = 0;
+    for (let n = 1; n <= countOf(rxId); n++) if (s[key(rxId, n)]?.done) d++;
+    return d;
+  }
+  const isComplete = (rxId: string, s: Record<string, SetState> = sets) => doneOf(rxId, s) >= countOf(rxId);
+
+  /** Siguiente ejercicio sin terminar, en orden y dando la vuelta al principio. */
+  function nextIncomplete(afterId: string, s: Record<string, SetState>) {
+    const i = items.findIndex((x) => x.p.id === afterId);
+    return [...items.slice(i + 1), ...items.slice(0, i)].find((x) => !isComplete(x.p.id, s))?.p.id ?? null;
   }
 
-  // Al terminar de editar una serie ya marcada como hecha, se guarda el cambio.
-  function commit(rxId: string, n: number) {
-    const s = sets[key(rxId, n)];
-    if (s?.done) persist(rxId, n, s);
+  // El reloj de la sesión y el del bloque parten con la primera serie hecha.
+  function markStarted(rxId: string) {
+    const t = clock();
+    const blockId = byId.get(rxId)?.blockId;
+    setSessionStart((s) => s ?? t);
+    if (blockId) setBlockStarts((b) => (b[blockId] ? b : { ...b, [blockId]: t }));
+  }
+
+  /** Tras marcar series: descanso automático y, si el ejercicio quedó completo (con su RPE), abre el siguiente. */
+  function afterDone(p: Prescription, next: Record<string, SetState>) {
+    markStarted(p.id);
+    const rest = defaultRest(p);
+    if (rest && !items.every((x) => isComplete(x.p.id, next))) setRest(clock() + rest * 1000);
+    if (!isComplete(p.id, sets) && isComplete(p.id, next)) {
+      const blockId = byId.get(p.id)?.blockId;
+      if (blockId) {
+        setExpanded((e) => {
+          const copy = { ...e };
+          delete copy[blockId];
+          return copy;
+        });
+      }
+      if (!(needsRpe(p) && rpe[p.id] == null) && openId === p.id) setOpenId(nextIncomplete(p.id, next));
+    }
   }
 
   function toggle(p: Prescription, n: number) {
     const current = { ...sets[key(p.id, n)], done: !sets[key(p.id, n)].done };
-    setSets((prev) => ({ ...prev, [key(p.id, n)]: current }));
+    const next = { ...sets, [key(p.id, n)]: current };
+    setSets(next);
     persist(p.id, n, current);
-    if (current.done && p.restSec) setTimerEnd(restEndsAt(p.restSec));
+    if (current.done) afterDone(p, next);
   }
 
   // Todas las series pendientes del ejercicio, tal como están (lo indicado o lo que se editó).
   function markAll(p: Prescription) {
-    const count = counts[p.id] ?? p.sets;
     const updates: [number, SetState][] = [];
-    for (let n = 1; n <= count; n++) {
+    for (let n = 1; n <= countOf(p.id); n++) {
       const s = sets[key(p.id, n)];
       if (s && !s.done) updates.push([n, { ...s, done: true }]);
     }
     if (!updates.length) return;
-    setSets((prev) => ({ ...prev, ...Object.fromEntries(updates.map(([n, s]) => [key(p.id, n), s])) }));
+    const next = { ...sets, ...Object.fromEntries(updates.map(([n, s]) => [key(p.id, n), s])) };
+    setSets(next);
     updates.forEach(([n, s]) => persist(p.id, n, s));
-    if (p.restSec) setTimerEnd(restEndsAt(p.restSec));
+    afterDone(p, next);
+  }
+
+  // Serie por tiempo desde el cronómetro: va a la primera pendiente o agrega una.
+  function saveTimed(p: Prescription, seconds: number) {
+    const count = countOf(p.id);
+    let n = 1;
+    while (n <= count && sets[key(p.id, n)]?.done) n++;
+    const base = sets[key(p.id, n)] ?? sets[key(p.id, n - 1)] ?? { ...initial.baselines[p.id], done: false };
+    const current = { ...base, seconds: String(seconds), done: true };
+    if (n > count) setCounts((c) => ({ ...c, [p.id]: n }));
+    const next = { ...sets, [key(p.id, n)]: current };
+    setSets(next);
+    persist(p.id, n, current);
+    afterDone(p, next);
   }
 
   function addSet(p: Prescription) {
-    const n = (counts[p.id] ?? p.sets) + 1;
+    const n = countOf(p.id) + 1;
     const prev = sets[key(p.id, n - 1)] ?? initial.baselines[p.id];
     setCounts((c) => ({ ...c, [p.id]: n }));
     setSets((s) => ({ ...s, [key(p.id, n)]: { reps: prev.reps, loadKg: prev.loadKg, seconds: prev.seconds, done: false } }));
@@ -491,10 +683,9 @@ export function SessionRunner({ view }: { view: SessionView }) {
   function applySuggestion(p: Prescription) {
     const s = view.suggestions[p.id];
     if (!s) return;
-    const count = counts[p.id] ?? p.sets;
     setSets((prev) => {
       const next = { ...prev };
-      for (let n = 1; n <= count; n++) {
+      for (let n = 1; n <= countOf(p.id); n++) {
         const cur = next[key(p.id, n)];
         if (cur && !cur.done) next[key(p.id, n)] = { ...cur, loadKg: str(s.kg) };
       }
@@ -502,17 +693,39 @@ export function SessionRunner({ view }: { view: SessionView }) {
     });
   }
 
-  async function changeRpe(rxId: string, value: number | null) {
-    setRpe((prev) => ({ ...prev, [rxId]: value }));
-    const res = await saveExerciseRpe({ sessionId, prescriptionId: rxId, rpe: value });
+  async function changeRpe(p: Prescription, value: number | null) {
+    const before = rpe[p.id];
+    setRpe((prev) => ({ ...prev, [p.id]: value }));
+    // Con las series hechas, el RPE cierra el ejercicio: se abre el siguiente tras un momento (por si fue un toque errado).
+    if (before == null && value != null && isComplete(p.id) && openId === p.id) {
+      const next = nextIncomplete(p.id, sets);
+      setTimeout(() => setOpenId((id) => (id === p.id ? next : id)), 700);
+    }
+    const res = await saveExerciseRpe({ sessionId, prescriptionId: p.id, rpe: value });
     if (res.error) toast.error(res.error);
     else if (!res.saved) toast.info(OFFLINE_MSG, { id: "offline" });
   }
 
+  function acceptEdit(values: Partial<Record<EditKey, string>>) {
+    if (!editing) return;
+    const { rxId, n } = editing;
+    const current = { ...sets[key(rxId, n)], ...values };
+    setSets((prev) => ({ ...prev, [key(rxId, n)]: current }));
+    // Una serie ya hecha se guarda al tiro; una pendiente, al marcarla.
+    if (current.done) persist(rxId, n, current);
+    setEditing(null);
+  }
+
   const totalSets = Object.values(counts).reduce((s, n) => s + n, 0);
   const doneSets = Object.values(sets).filter((s) => s.done).length;
+  const exerciseDone = items.filter((x) => isComplete(x.p.id)).length;
   const startedAt = view.workout?.startedAt ? new Date(view.workout.startedAt) : null;
   const [defaultMinutes] = useState(() => (startedAt ? Math.max(1, Math.round((Date.now() - startedAt.getTime()) / 60000)) : null));
+
+  // Bloque del reloj: el del ejercicio abierto o, si no hay, el último que empezó.
+  const clockBlockId =
+    (openId && byId.get(openId)?.blockId) || Object.entries(blockStarts).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  const clockBlock = view.session.blocks.find((b) => b.id === clockBlockId);
 
   async function finish(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -532,6 +745,7 @@ export function SessionRunner({ view }: { view: SessionView }) {
       });
       if (!res.ok) toast.error(res.error);
       else {
+        setRest(null);
         toast.success("Sesión registrada");
         router.push("/atleta");
       }
@@ -551,26 +765,79 @@ export function SessionRunner({ view }: { view: SessionView }) {
   const checkin = view.checkin;
   const lowWellness = checkin && (checkin.result.level === "warning" || checkin.result.level === "bad");
 
+  // Modal de edición de una serie (doble toque sobre un número).
+  let editDialog: React.ReactNode = null;
+  const editP = editing ? byId.get(editing.rxId)?.p : undefined;
+  if (editing && editP && sets[key(editP.id, editing.n)]) {
+    const s = sets[key(editP.id, editing.n)];
+    const base = initial.baselines[editP.id];
+    const lt = editP.exercise.loadType;
+    const fields: EditField[] =
+      lt === "TIME"
+        ? [{ key: "seconds", label: "Segundos", step: 5, value: s.seconds, decimal: false }]
+        : [{ key: "reps", label: lt === "DISTANCE" ? "Metros" : "Repeticiones", step: lt === "DISTANCE" ? 10 : 1, value: s.reps, decimal: false }];
+    if (lt !== "TIME" && hasKgFor(editP, view.suggestions[editP.id])) {
+      fields.push({ key: "loadKg", label: lt === "BODYWEIGHT" ? "Lastre (kg)" : "Kilos", step: 2.5, value: s.loadKg, decimal: true });
+    }
+    const indicated = [lt === "TIME" ? base.seconds && `${base.seconds} s` : base.reps && `${base.reps} reps`, base.loadKg && `${base.loadKg} kg`]
+      .filter(Boolean)
+      .join(" con ");
+    editDialog = (
+      <SetEditDialog
+        key={`${editing.rxId}:${editing.n}`}
+        title={editP.exercise.name}
+        description={`Serie ${editing.n}${indicated ? `. Indicado: ${indicated}.` : ""}`}
+        fields={fields}
+        focus={editing.focus}
+        onCancel={() => setEditing(null)}
+        onAccept={acceptEdit}
+      />
+    );
+  }
+
   return (
     <div className="space-y-3">
       <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 -mt-4 border-b bg-background/95 px-4 py-2 backdrop-blur">
-        <div className="flex items-center gap-2 text-sm">
+        <div className="flex items-center gap-2">
           <span className={cn("size-2.5 shrink-0 rounded-full", c.dot)} />
-          <span className="max-w-[45%] shrink-0 truncate font-semibold">{view.session.name}</span>
-          <span className="min-w-0 truncate text-muted-foreground">
-            {view.date ? `${formatDateCompact(view.date)}, ` : ""}
-            {view.microcycleName}
-          </span>
+          <h1 className="min-w-0 flex-1 truncate text-sm font-semibold">{view.session.name}</h1>
           {!needsCheckin && (
-            <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
-              {doneSets}/{totalSets}
-            </span>
+            <SessionClock
+              sessionStart={sessionStart}
+              blockStart={clockBlockId ? (blockStarts[clockBlockId] ?? null) : null}
+              blockTitle={clockBlock?.title ?? null}
+              finishedMin={completed ? (view.workout?.durationMin ?? 0) : null}
+            />
           )}
         </div>
-        {!needsCheckin && <Progress value={totalSets ? (doneSets / totalSets) * 100 : 0} className="mt-2 h-1" />}
+        {!needsCheckin && (
+          <div className="mt-2 flex items-center gap-2">
+            <Progress value={totalSets ? (doneSets / totalSets) * 100 : 0} className="h-1 flex-1" />
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+              {exerciseDone} de {items.length} ejercicios
+            </span>
+          </div>
+        )}
       </div>
 
-      {view.session.notes && <p className="text-sm text-muted-foreground">{view.session.notes}</p>}
+      <div className="space-y-1.5">
+        <p className="text-xs text-muted-foreground">
+          {view.date ? `${formatDateCompact(view.date)}, ` : ""}
+          {view.microcycleName}
+        </p>
+        {view.session.notes && (
+          <button
+            type="button"
+            onClick={() => setNotesOpen((o) => !o)}
+            aria-expanded={notesOpen}
+            className="flex w-full items-start gap-2 rounded-lg bg-muted/60 px-3 py-2 text-left text-xs text-muted-foreground"
+          >
+            <Info className="mt-0.5 size-3.5 shrink-0" />
+            <span className={cn("min-w-0 flex-1", !notesOpen && "line-clamp-1")}>{view.session.notes}</span>
+            <ChevronDown className={cn("mt-0.5 size-3.5 shrink-0 transition-transform", notesOpen && "rotate-180")} />
+          </button>
+        )}
+      </div>
 
       {needsCheckin ? (
         <>
@@ -607,41 +874,88 @@ export function SessionRunner({ view }: { view: SessionView }) {
             </div>
           ) : (
             doneSets === 0 && (
-              <p className="text-xs text-muted-foreground">
-                Marca ✓ cada serie que hiciste tal como está. Si hiciste más o menos, toca el número y cámbialo.
-              </p>
+              <p className="text-xs text-muted-foreground">Toca ✓ en cada serie que hiciste tal como está. Si hiciste otra cosa, toca dos veces el número y cámbialo.</p>
             )
           )}
 
           {view.session.blocks
             .filter((b) => b.items.length > 0)
-            .map((b) => (
-              <section key={b.id} className="space-y-1.5">
-                <h2 className={cn("px-1 text-xs font-bold tracking-wide uppercase", c.text)}>{b.title}</h2>
-                <div className="divide-y overflow-hidden rounded-xl border bg-card">
-                  {b.items.map((p) => (
-                    <ExerciseItem
-                      key={p.id}
-                      p={p}
-                      sets={sets}
-                      baseline={initial.baselines[p.id]}
-                      count={counts[p.id] ?? p.sets}
-                      rpe={rpe[p.id] ?? null}
-                      last={view.lastByExercise[p.exercise.id]}
-                      suggestion={view.suggestions[p.id]}
-                      disabled={completed}
-                      onChange={(n, patch) => change(p.id, n, patch)}
-                      onCommit={(n) => commit(p.id, n)}
-                      onToggle={(n) => toggle(p, n)}
-                      onMarkAll={() => markAll(p)}
-                      onAddSet={() => addSet(p)}
-                      onRpe={(v) => changeRpe(p.id, v)}
-                      onUseSuggestion={() => applySuggestion(p)}
-                    />
-                  ))}
-                </div>
-              </section>
-            ))}
+            .map((b) => {
+              const done = b.items.filter((p) => isComplete(p.id)).length;
+              const blockDone = done === b.items.length;
+              // Un bloque terminado se pliega, salvo que tenga el ejercicio abierto (falta su RPE) o se haya abierto a mano.
+              const isOpen = expanded[b.id] ?? (!blockDone || b.items.some((p) => p.id === openId));
+              return (
+                <section key={b.id} className="overflow-hidden rounded-xl border bg-card">
+                  <h2>
+                    <button
+                      type="button"
+                      onClick={() => setExpanded((e) => ({ ...e, [b.id]: !isOpen }))}
+                      aria-expanded={isOpen}
+                      className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left"
+                    >
+                      <span className={cn("shrink-0 text-xs font-bold tracking-wide uppercase", c.text)}>{b.title}</span>
+                      <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                        {!isOpen && `${b.items.length} ${b.items.length === 1 ? "ejercicio" : "ejercicios"}`}
+                      </span>
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {done}/{b.items.length}
+                      </span>
+                      {blockDone ? (
+                        <Status done={1} count={1} />
+                      ) : (
+                        <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} />
+                      )}
+                    </button>
+                  </h2>
+                  {isOpen && (
+                    <div className="divide-y border-t">
+                      {b.items.map((p) => {
+                        const count = countOf(p.id);
+                        const suggestion = view.suggestions[p.id];
+                        const hasKg = hasKgFor(p, suggestion);
+                        if (p.id !== openId) {
+                          const exDone = doneOf(p.id);
+                          return (
+                            <ExerciseRow
+                              key={p.id}
+                              p={p}
+                              summary={summaryText(p, sets[key(p.id, 1)], count, exDone >= count, hasKg)}
+                              done={exDone}
+                              count={count}
+                              onOpen={() => setOpenId(p.id)}
+                            />
+                          );
+                        }
+                        return (
+                          <div key={p.id} id={`ej-${p.id}`} className="scroll-mt-32">
+                            <ExerciseItem
+                              p={p}
+                              sets={sets}
+                              baseline={initial.baselines[p.id]}
+                              count={count}
+                              hasKg={hasKg}
+                              rpe={rpe[p.id] ?? null}
+                              last={view.lastByExercise[p.exercise.id]}
+                              suggestion={suggestion}
+                              disabled={completed}
+                              onCollapse={() => setOpenId(null)}
+                              onEdit={(n, focus) => setEditing({ rxId: p.id, n, focus })}
+                              onToggle={(n) => toggle(p, n)}
+                              onMarkAll={() => markAll(p)}
+                              onAddSet={() => addSet(p)}
+                              onRpe={(v) => changeRpe(p, v)}
+                              onUseSuggestion={() => applySuggestion(p)}
+                              onSaveTimed={(sec) => saveTimed(p, sec)}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
 
           {!completed && (
             <section className="space-y-3 rounded-xl border bg-card p-3">
@@ -664,10 +978,17 @@ export function SessionRunner({ view }: { view: SessionView }) {
               </form>
             </section>
           )}
+
+          {!completed && (
+            <>
+              <div className="h-16" aria-hidden="true" />
+              <RestBar endsAt={restEnd} onStart={(sec) => setRest(clock() + sec * 1000)} onAdd={(sec) => setRest((restEnd ?? clock()) + sec * 1000)} onStop={stopRest} />
+            </>
+          )}
         </>
       )}
 
-      {timerEnd && <RestTimer endsAt={timerEnd} onClose={() => setTimerEnd(null)} onAdd={(s) => setTimerEnd((t) => (t ? t + s * 1000 : t))} />}
+      {editDialog}
     </div>
   );
 }

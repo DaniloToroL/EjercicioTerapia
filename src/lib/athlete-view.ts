@@ -133,6 +133,8 @@ export async function getSessionView(sessionId: string, athleteId: string, orgId
             loadKg: s.loadKg,
             seconds: s.seconds,
             done: s.done,
+            // Momento del último cambio: con el de la primera serie hecha se estima cuándo empezó cada bloque.
+            at: s.updatedAt.toISOString(),
           })),
           // RPE por ejercicio; si solo hay RPE antiguo por serie, se usa el más alto.
           exerciseRpe: Object.fromEntries(
