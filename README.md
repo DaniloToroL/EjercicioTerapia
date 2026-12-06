@@ -6,7 +6,7 @@ Cada atleta tiene un link personal (`/r/<token>`) para copiar y pegar. El entren
 
 El superadmin (definido con `SUPERADMIN_EMAIL` en el `.env`) administra toda la plataforma desde `/admin`: crea centros con su dueño, agrega entrenadores, suspende centros y puede entrar a cualquiera con permisos de dueño. La biblioteca global (ejercicios de la planilla con sus 147 videos y el catálogo base) solo la edita el superadmin; cada centro edita sus propios ejercicios.
 
-Plan de producto y decisiones: [docs/plan-producto.md](docs/plan-producto.md). Despliegue en el VPS: [docs/despliegue.md](docs/despliegue.md).
+Plan de producto y decisiones: [docs/plan-producto.md](docs/plan-producto.md). Despliegue en el VPS: [docs/despliegue.md](docs/despliegue.md). Conectar agentes de IA (MCP): [docs/mcp.md](docs/mcp.md).
 
 ## Stack
 

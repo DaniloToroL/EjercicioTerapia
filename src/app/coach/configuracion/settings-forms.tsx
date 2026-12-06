@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { addBlockType, moveBlockType, updateBlockType, updateOrgName, updateWellnessThresholds } from "@/actions/settings";
+import { addBlockType, disconnectAgent, moveBlockType, updateBlockType, updateOrgName, updateWellnessThresholds } from "@/actions/settings";
 import { useRunAction } from "@/components/builder/use-action";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -133,6 +133,37 @@ export function BlockTypesForm({ types }: { types: { id: string; name: string; a
           <Plus /> Agregar
         </Button>
       </form>
+    </div>
+  );
+}
+
+export type ConnectedAgent = { clientId: string; name: string; lastUsed: string | null };
+
+export function AgentsList({ mcpUrl, agents }: { mcpUrl: string; agents: ConnectedAgent[] }) {
+  const { run, pending } = useRunAction();
+  return (
+    <div className="space-y-4 text-sm">
+      <div className="space-y-1">
+        <p className="text-muted-foreground">Dirección del servidor MCP:</p>
+        <Input readOnly value={mcpUrl} className="font-mono" onFocus={(e) => e.currentTarget.select()} />
+      </div>
+      {agents.length === 0 ? (
+        <p className="text-muted-foreground">No hay agentes conectados.</p>
+      ) : (
+        <ul className="divide-y rounded-md border">
+          {agents.map((a) => (
+            <li key={a.clientId} className="flex items-center justify-between gap-2 px-3 py-2">
+              <div>
+                <p className="font-medium">{a.name}</p>
+                <p className="text-xs text-muted-foreground">{a.lastUsed ? `Último uso: ${a.lastUsed}` : "Sin uso todavía"}</p>
+              </div>
+              <Button variant="outline" size="sm" disabled={pending} onClick={() => run(() => disconnectAgent(a.clientId), "Agente desconectado")}>
+                Desconectar
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

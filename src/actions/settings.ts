@@ -78,3 +78,11 @@ export async function moveBlockType(id: string, direction: -1 | 1): Promise<Acti
   revalidatePath("/coach/configuracion");
   return { ok: true };
 }
+
+/** Desconecta un agente MCP: revoca los tokens que el entrenador le dio. */
+export async function disconnectAgent(clientId: string): Promise<ActionResult> {
+  const coach = await requireCoach();
+  await prisma.oAuthToken.updateMany({ where: { userId: coach.id, clientId, revokedAt: null }, data: { revokedAt: new Date() } });
+  revalidatePath("/coach/configuracion");
+  return { ok: true };
+}

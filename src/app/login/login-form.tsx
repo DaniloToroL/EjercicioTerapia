@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function LoginForm({ defaultEmail }: { defaultEmail?: string }) {
+export function LoginForm({ defaultEmail, callbackUrl }: { defaultEmail?: string; callbackUrl?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -26,8 +26,7 @@ export function LoginForm({ defaultEmail }: { defaultEmail?: string }) {
       return;
     }
     // Recarga completa para que el servidor lea la cookie de sesión nueva y redirija según el rol.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign("/");
+    window.location.assign(callbackUrl ?? "/");
   }
 
   return (
