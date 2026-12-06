@@ -29,6 +29,7 @@ Entra cualquier miembro de la organización de Claude cuyo email coincida con un
 | Herramienta | Qué hace |
 |---|---|
 | `listar_atletas` | Atletas del centro y el propio entrenador, con sus programas activos |
+| `crear_atleta` | Agrega un atleta a cargo del entrenador y devuelve su link de acceso (con email, para crear su contraseña; sin email, acceso directo) |
 | `listar_bloques` | Tipos de bloque de sesión (primario, variabilidad...) |
 | `buscar_ejercicios` | Busca en la biblioteca por nombre, músculo o equipamiento; traduce términos comunes en español |
 | `listar_programas` | Programas del centro, activos o también archivados |

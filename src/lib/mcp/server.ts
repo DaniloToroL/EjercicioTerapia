@@ -1,4 +1,5 @@
 import "server-only";
+import { randomBytes } from "crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
@@ -20,7 +21,7 @@ Estructura: programa > mesociclos (bloques de semanas con un objetivo) > semanas
 - La app calcula la carga sugerida con el último RPE registrado de cada ejercicio. Lo habitual es poner kilos solo en la primera semana y dejar kg vacío después, con el RPE objetivo.
 - Los programas activos de un atleta se muestran todos a la vez: al cargar uno nuevo conviene archivar los anteriores.
 
-Para crear un programa: listar_atletas, listar_bloques y buscar_ejercicios para obtener los ids; luego crear_programa. Usa "repetir" en una semana para no repetir el mismo contenido.`;
+Para crear un programa: listar_atletas (o crear_atleta si el alumno es nuevo), listar_bloques y buscar_ejercicios para obtener los ids; luego crear_programa. Usa "repetir" en una semana para no repetir el mismo contenido.`;
 
 const COLORS = ["blue", "green", "red", "black", "violet", "slate"] as const;
 
@@ -296,6 +297,51 @@ export function createMcpServer(user: McpUser) {
           pesoKg: u.bodyWeightKg,
           programasActivos: u.programs.map((p) => ({ id: p.id, nombre: p.name, inicio: p.startDate ? toISODate(p.startDate) : null })),
         }));
+      }),
+  );
+
+  server.registerTool(
+    "crear_atleta",
+    {
+      title: "Crear atleta",
+      description:
+        "Agrega un atleta al centro, a cargo de este entrenador. Devuelve su link de acceso: con email, el link lleva a crear su contraseña; sin email, da acceso directo sin contraseña.",
+      inputSchema: {
+        nombre: z.string().trim().min(2).max(80),
+        email: z.email().trim().toLowerCase().optional(),
+        pesoKg: z.number().positive().max(400).optional(),
+        notas: z.string().trim().max(2000).optional(),
+      },
+    },
+    ({ nombre, email, pesoKg, notas }) =>
+      run(async () => {
+        const same = await prisma.user.findFirst({
+          where: { orgId, role: "ATHLETE", name: { equals: nombre, mode: "insensitive" } },
+          select: { id: true, active: true },
+        });
+        if (same) throw new ToolError(`Ya existe un atleta llamado ${nombre} (id ${same.id}${same.active ? "" : ", desactivado"}).`);
+        if (email && (await prisma.user.findUnique({ where: { email } }))) throw new ToolError("Ya existe una cuenta con ese email.");
+        const accessToken = randomBytes(24).toString("base64url");
+        const a = await prisma.user.create({
+          data: {
+            name: nombre,
+            email: email ?? null,
+            role: "ATHLETE",
+            orgId,
+            coachId: user.id,
+            accessMode: email ? "LOGIN" : "OPEN",
+            accessToken,
+            bodyWeightKg: pesoKg ?? null,
+            notes: notas ?? null,
+          },
+        });
+        return {
+          id: a.id,
+          nombre: a.name,
+          acceso: email ? "con contraseña (el link lleva a crearla)" : "link directo, sin contraseña",
+          link: `${baseUrl()}/r/${accessToken}`,
+          ficha: `${baseUrl()}/coach/atletas/${a.id}`,
+        };
       }),
   );
 
