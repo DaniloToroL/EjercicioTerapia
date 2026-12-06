@@ -110,6 +110,8 @@ model User {
   programs        Program[]         @relation("ProgramAthlete")
   workouts        WorkoutLog[]
   checkins        WellnessCheckin[]
+  oauthCodes      OAuthCode[]
+  oauthTokens     OAuthToken[]
 
   @@index([orgId, role])
 }
@@ -341,4 +343,55 @@ model WellnessCheckin {
 
   @@unique([athleteId, sessionId])
   @@index([athleteId, date])
+}
+
+// ---------- OAuth del servidor MCP (/api/mcp) ----------
+// Los agentes se registran solos (registro dinámico), el entrenador autoriza en /oauth/authorize
+// y reciben tokens. Códigos, tokens y secretos se guardan como hash SHA-256, nunca en claro.
+
+model OAuthClient {
+  id           String   @id @default(cuid()) // es el client_id
+  name         String
+  redirectUris String[]
+  authMethod   String   @default("none") // none | client_secret_post | client_secret_basic
+  secretHash   String?
+  createdAt    DateTime @default(now())
+
+  codes  OAuthCode[]
+  tokens OAuthToken[]
+}
+
+model OAuthCode {
+  id            String    @id @default(cuid())
+  codeHash      String    @unique
+  clientId      String
+  userId        String
+  redirectUri   String
+  codeChallenge String
+  scope         String
+  expiresAt     DateTime
+  usedAt        DateTime?
+  createdAt     DateTime  @default(now())
+
+  client OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model OAuthToken {
+  id               String    @id @default(cuid())
+  accessHash       String    @unique
+  refreshHash      String?   @unique
+  clientId         String
+  userId           String
+  scope            String
+  accessExpiresAt  DateTime
+  refreshExpiresAt DateTime?
+  revokedAt        DateTime?
+  lastUsedAt       DateTime?
+  createdAt        DateTime  @default(now())
+
+  client OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, clientId])
 }

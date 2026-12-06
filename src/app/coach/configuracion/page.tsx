@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/app-nav";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireCoach } from "@/lib/auth";
+import { APP_TIMEZONE } from "@/lib/dates";
 import { parseThresholds } from "@/lib/metrics";
+import { mcpUrl } from "@/lib/oauth";
 import { prisma } from "@/lib/prisma";
-import { BlockTypesForm, OrgNameForm, ThresholdsForm } from "./settings-forms";
+import { AgentsList, BlockTypesForm, OrgNameForm, ThresholdsForm, type ConnectedAgent } from "./settings-forms";
 
 export const metadata: Metadata = { title: "Configuración" };
+
+const dateTime = new Intl.DateTimeFormat("es-CL", { dateStyle: "medium", timeStyle: "short", timeZone: APP_TIMEZONE });
 
 export default async function SettingsPage() {
   const coach = await requireCoach();
@@ -14,6 +18,21 @@ export default async function SettingsPage() {
     where: { id: coach.orgId },
     include: { blockTypes: { orderBy: { order: "asc" }, select: { id: true, name: true, archived: true } } },
   });
+  const tokens = await prisma.oAuthToken.findMany({
+    where: { userId: coach.id, revokedAt: null, refreshExpiresAt: { gt: new Date() } },
+    orderBy: { createdAt: "desc" },
+    select: { clientId: true, lastUsedAt: true, createdAt: true, client: { select: { name: true } } },
+  });
+  // Un agente puede tener varios tokens vigentes (una autorización por dispositivo): se muestra el último uso.
+  const agents = new Map<string, ConnectedAgent>();
+  const lastUse = new Map<string, Date>();
+  for (const t of tokens) {
+    const at = t.lastUsedAt ?? t.createdAt;
+    const prev = lastUse.get(t.clientId);
+    if (prev && prev >= at) continue;
+    lastUse.set(t.clientId, at);
+    agents.set(t.clientId, { clientId: t.clientId, name: t.client.name, lastUsed: t.lastUsedAt ? dateTime.format(t.lastUsedAt) : null });
+  }
 
   return (
     <div className="max-w-3xl space-y-6 p-4 md:p-8">
@@ -48,6 +67,18 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent>
           <BlockTypesForm types={org.blockTypes} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Agentes (MCP)</CardTitle>
+          <CardDescription>
+            Conecta un agente de IA (Claude, ChatGPT, Cursor) para que vea atletas y registros y cargue programas. Agrega la dirección como conector
+            personalizado; el agente te pedirá autorizar con tu cuenta.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <AgentsList mcpUrl={mcpUrl()} agents={[...agents.values()]} />
         </CardContent>
       </Card>
     </div>
