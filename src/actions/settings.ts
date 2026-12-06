@@ -86,3 +86,25 @@ export async function disconnectAgent(clientId: string): Promise<ActionResult> {
   revalidatePath("/coach/configuracion");
   return { ok: true };
 }
+
+/** Emisores de confianza para la conexión automática de agentes (Enterprise Managed Auth de Claude). */
+export async function updateEmaIssuers(input: string[]): Promise<ActionResult> {
+  const coach = await requireCoach();
+  if (coach.role !== "OWNER") return { ok: false, error: "Solo la cuenta dueña puede cambiar la conexión automática" };
+  const issuers = [...new Set(input.map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean))];
+  if (issuers.length > 5) return { ok: false, error: "Máximo 5 emisores" };
+  for (const iss of issuers) {
+    let u: URL;
+    try {
+      u = new URL(iss);
+    } catch {
+      return { ok: false, error: `No es una URL: ${iss}` };
+    }
+    if (u.protocol !== "https:" || u.search || u.hash) return { ok: false, error: `Debe ser una URL https sin parámetros: ${iss}` };
+  }
+  const taken = await prisma.organization.findFirst({ where: { id: { not: coach.orgId }, emaIssuers: { hasSome: issuers } }, select: { id: true } });
+  if (taken) return { ok: false, error: "Uno de los emisores ya está registrado en otro centro" };
+  await prisma.organization.update({ where: { id: coach.orgId }, data: { emaIssuers: issuers } });
+  revalidatePath("/coach/configuracion");
+  return { ok: true };
+}

@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { addBlockType, disconnectAgent, moveBlockType, updateBlockType, updateOrgName, updateWellnessThresholds } from "@/actions/settings";
+import { addBlockType, disconnectAgent, moveBlockType, updateBlockType, updateEmaIssuers, updateOrgName, updateWellnessThresholds } from "@/actions/settings";
 import { useRunAction } from "@/components/builder/use-action";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -165,5 +165,41 @@ export function AgentsList({ mcpUrl, agents }: { mcpUrl: string; agents: Connect
         </ul>
       )}
     </div>
+  );
+}
+
+export function EmaIssuersForm({ issuers, tenantId, canEdit }: { issuers: string[]; tenantId: string; canEdit: boolean }) {
+  const { run, pending } = useRunAction();
+  return (
+    <form
+      className="space-y-3 text-sm"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const v = String(new FormData(e.currentTarget).get("issuers") ?? "");
+        run(() => updateEmaIssuers(v.split(/\s+/)), "Conexión automática guardada");
+      }}
+    >
+      <div className="space-y-1">
+        <label htmlFor="issuers" className="text-muted-foreground">
+          URL del emisor (Issuer URL), una por línea:
+        </label>
+        <textarea
+          id="issuers"
+          name="issuers"
+          rows={2}
+          defaultValue={issuers.join("\n")}
+          disabled={!canEdit}
+          placeholder="https://identity.anthropic.com/issuers/..."
+          className="w-full rounded-md border bg-transparent px-3 py-2 font-mono text-sm"
+        />
+      </div>
+      <div className="space-y-1">
+        <p className="text-muted-foreground">Tenant ID (opcional en Claude):</p>
+        <Input readOnly value={tenantId} className="font-mono" onFocus={(e) => e.currentTarget.select()} />
+      </div>
+      <Button type="submit" disabled={!canEdit || pending}>
+        Guardar
+      </Button>
+    </form>
   );
 }

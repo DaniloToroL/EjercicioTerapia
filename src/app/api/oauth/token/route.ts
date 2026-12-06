@@ -1,5 +1,6 @@
+import { JWT_BEARER_GRANT, verifyIdentityAssertion } from "@/lib/ema";
 import { prisma } from "@/lib/prisma";
-import { corsPreflight, issueTokens, jsonResponse, MCP_SCOPE, oauthError, safeEqualHex, sha256, verifyPkce } from "@/lib/oauth";
+import { corsPreflight, getClient, issueTokens, jsonResponse, MCP_SCOPE, oauthError, safeEqualHex, sha256, verifyPkce } from "@/lib/oauth";
 
 async function readParams(request: Request) {
   const type = request.headers.get("content-type") ?? "";
@@ -28,14 +29,14 @@ async function activeCoach(userId: string) {
   return !!u?.active && (u.role === "OWNER" || u.role === "COACH");
 }
 
-/** Canje de código (con PKCE) y renovación de tokens. */
+/** Canje de código (con PKCE), renovación de tokens y conexión automática (aserción de identidad de Claude). */
 export async function POST(request: Request) {
   const params = await readParams(request);
   const basic = basicCredentials(request);
   const clientId = basic?.id ?? params.get("client_id");
   const secret = basic?.secret ?? params.get("client_secret");
   if (!clientId) return invalidClient();
-  const client = await prisma.oAuthClient.findUnique({ where: { id: clientId } });
+  const client = await getClient(clientId);
   if (!client) return invalidClient();
   if (client.secretHash && (!secret || !safeEqualHex(sha256(secret), client.secretHash))) return invalidClient();
 
@@ -71,7 +72,16 @@ export async function POST(request: Request) {
     return jsonResponse(await issueTokens(client.id, tok.userId, tok.scope || MCP_SCOPE));
   }
 
-  return oauthError("unsupported_grant_type", "grant_type debe ser authorization_code o refresh_token");
+  if (grant === JWT_BEARER_GRANT) {
+    const assertion = params.get("assertion");
+    if (!assertion) return oauthError("invalid_request", "Falta assertion");
+    const result = await verifyIdentityAssertion(assertion, client.id, params.get("resource"), request);
+    if ("error" in result) return oauthError(result.error, result.description);
+    // Sin token de refresco: cuando vence, Claude pide otro con una aserción nueva.
+    return jsonResponse(await issueTokens(client.id, result.userId, MCP_SCOPE, { refresh: false }));
+  }
+
+  return oauthError("unsupported_grant_type", "grant_type no soportado");
 }
 
 export const OPTIONS = corsPreflight;

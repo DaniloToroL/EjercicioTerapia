@@ -6,7 +6,7 @@ import { APP_TIMEZONE } from "@/lib/dates";
 import { parseThresholds } from "@/lib/metrics";
 import { mcpUrl } from "@/lib/oauth";
 import { prisma } from "@/lib/prisma";
-import { AgentsList, BlockTypesForm, OrgNameForm, ThresholdsForm, type ConnectedAgent } from "./settings-forms";
+import { AgentsList, BlockTypesForm, EmaIssuersForm, OrgNameForm, ThresholdsForm, type ConnectedAgent } from "./settings-forms";
 
 export const metadata: Metadata = { title: "Configuración" };
 
@@ -19,7 +19,12 @@ export default async function SettingsPage() {
     include: { blockTypes: { orderBy: { order: "asc" }, select: { id: true, name: true, archived: true } } },
   });
   const tokens = await prisma.oAuthToken.findMany({
-    where: { userId: coach.id, revokedAt: null, refreshExpiresAt: { gt: new Date() } },
+    where: {
+      userId: coach.id,
+      revokedAt: null,
+      // Con refresco mientras este no venza; los de conexión automática (sin refresco) mientras valga el acceso.
+      OR: [{ refreshExpiresAt: { gt: new Date() } }, { refreshExpiresAt: null, accessExpiresAt: { gt: new Date() } }],
+    },
     orderBy: { createdAt: "desc" },
     select: { clientId: true, lastUsedAt: true, createdAt: true, client: { select: { name: true } } },
   });
@@ -79,6 +84,19 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent>
           <AgentsList mcpUrl={mcpUrl()} agents={[...agents.values()]} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Conexión automática desde Claude</CardTitle>
+          <CardDescription>
+            Con la conexión automática de Claude para organizaciones (Enterprise Managed Auth), los entrenadores de este centro quedan conectados sin
+            iniciar sesión: Claude firma su identidad y la app los reconoce por su email. Pega aquí la Issuer URL que muestra Claude al activarla. Para
+            cortarla, borra la URL y guarda.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <EmaIssuersForm issuers={org.emaIssuers} tenantId={org.id} canEdit={coach.role === "OWNER"} />
         </CardContent>
       </Card>
     </div>
