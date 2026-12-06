@@ -249,17 +249,20 @@ export async function updateProgram(id: string, input: z.input<typeof updateProg
   return { ok: true };
 }
 
-export async function deleteProgram(id: string) {
+/** Borra el programa; si el atleta ya registró sesiones, lo archiva para no perder el historial. */
+export async function removeProgram(id: string): Promise<ActionResult<{ archived: boolean }>> {
   const coach = await requireCoach();
-  if (!(await ownedProgram(id, coach.orgId))) return;
+  if (!(await ownedProgram(id, coach.orgId))) return { ok: false, error: "Programa no encontrado" };
   const hasLogs = await prisma.workoutLog.count({ where: { session: { microcycle: { mesocycle: { programId: id } } } } });
-  if (hasLogs > 0) {
-    // Con registros del atleta no se borra: se archiva para no perder el historial.
-    await prisma.program.update({ where: { id }, data: { active: false } });
-  } else {
-    await prisma.program.delete({ where: { id } });
-  }
+  if (hasLogs > 0) await prisma.program.update({ where: { id }, data: { active: false } });
+  else await prisma.program.delete({ where: { id } });
   revalidatePath("/coach/programas");
+  return { ok: true, data: { archived: hasLogs > 0 } };
+}
+
+export async function deleteProgram(id: string) {
+  const res = await removeProgram(id);
+  if (!res.ok) return;
   redirect("/coach/programas");
 }
 

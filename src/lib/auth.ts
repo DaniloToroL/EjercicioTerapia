@@ -1,5 +1,6 @@
 import "server-only";
 import bcrypt from "bcryptjs";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "crypto";
 import type { NextAuthOptions } from "next-auth";
 import { getServerSession } from "next-auth";
@@ -109,7 +110,17 @@ export type SessionUser = {
 /** Cookie con el centro que el superadmin abrió desde /admin. */
 export const ADMIN_ORG_COOKIE = "admin_org";
 
+// Entrenador que actúa a través de un agente MCP: las acciones del servidor lo usan en vez de la cookie de sesión.
+const agentUser = new AsyncLocalStorage<SessionUser>();
+
+/** Ejecuta fn como el entrenador dueño del token MCP, ya validado por userFromBearer. */
+export function runAsAgent<T>(user: { id: string; name: string; orgId: string; role: "OWNER" | "COACH" }, fn: () => T): T {
+  return agentUser.run({ ...user, email: null, homeOrgId: user.orgId, isSuperadmin: false }, fn);
+}
+
 export async function getCurrentUser(): Promise<SessionUser | null> {
+  const agent = agentUser.getStore();
+  if (agent) return agent;
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return null;
   // Se valida contra la base para reflejar desactivaciones o cambios de rol.

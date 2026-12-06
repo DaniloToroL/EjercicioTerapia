@@ -1,6 +1,6 @@
 # Servidor MCP para agentes
 
-Un agente de IA (Claude, ChatGPT, Cursor, Claude Code) puede conectarse a la app para ver atletas, ejercicios, programas y registros, y para cargar programas. Usa el protocolo MCP sobre HTTP y se autoriza con OAuth: el entrenador inicia sesión en la app y aprueba el acceso. No hay claves que copiar.
+Un agente de IA (Claude, ChatGPT, Cursor, Claude Code) puede conectarse a la app y hacer lo mismo que el entrenador: atletas, rutinas, revisión de registros y biblioteca. Usa el protocolo MCP sobre HTTP y se autoriza con OAuth: el entrenador inicia sesión en la app y aprueba el acceso. No hay claves que copiar.
 
 ## Conectar un agente
 
@@ -26,21 +26,59 @@ Entra cualquier miembro de la organización de Claude cuyo email coincida con un
 
 ## Herramientas
 
+El agente puede hacer lo mismo que el entrenador en la app.
+
+**Atletas**
+
 | Herramienta | Qué hace |
 |---|---|
 | `listar_atletas` | Atletas del centro y el propio entrenador, con sus programas activos |
-| `crear_atleta` | Agrega un atleta a cargo del entrenador y devuelve su link de acceso (con email, para crear su contraseña; sin email, acceso directo) |
-| `listar_bloques` | Tipos de bloque de sesión (primario, variabilidad...) |
-| `buscar_ejercicios` | Busca en la biblioteca por nombre, músculo o equipamiento; traduce términos comunes en español |
-| `listar_programas` | Programas del centro, activos o también archivados |
-| `ver_programa` | Detalle de un programa con fechas, o de un rango de semanas |
-| `crear_programa` | Crea un programa completo (mesociclos, semanas, sesiones, bloques y ejercicios); puede archivar los anteriores del atleta |
-| `agregar_semanas` | Agrega mesociclos al final de un programa |
-| `archivar_programa` | Archiva o reactiva un programa; no borra nada |
-| `ver_registros` | Series, RPE y comentarios registrados por el atleta |
+| `ver_atleta` | Ficha: datos, acceso, programas, última regeneración, último entrenamiento y próxima sesión |
+| `crear_atleta` | Agrega un atleta y devuelve su link (con email, para crear su contraseña; sin email, acceso directo) |
+| `editar_atleta` | Nombre, email, peso y notas |
+| `acceso_atleta` | Ver el link, cambiar a link abierto o con contraseña, generar un link nuevo o una invitación |
+| `activar_atleta` | Desactiva o reactiva el acceso, sin borrar datos |
+| `eliminar_atleta` | Borra al atleta y todos sus datos; pide su nombre como confirmación |
+
+**Revisión**
+
+| Herramienta | Qué hace |
+|---|---|
+| `resumen_atletas` | Tablero: sesiones de la semana, regeneración, próxima sesión y alertas |
+| `ver_registros` | Series, RPE, duración y comentarios registrados por el atleta |
+| `ver_regeneracion` | Check-ins de regeneración con el detalle de cada ítem y su nivel |
+| `ver_progreso` | 1RM estimado y kilos por ejercicio; tonelaje, reps y carga interna por semana |
 | `cargas_sugeridas` | Próximas sesiones con la carga que calcula la app por RPE |
 
-El agente actúa como el entrenador que lo autorizó y solo ve su centro. Ninguna herramienta borra datos.
+**Programas y rutinas**
+
+| Herramienta | Qué hace |
+|---|---|
+| `listar_programas` | Programas del centro, activos, archivados o plantillas |
+| `ver_programa` | Detalle con fechas y el id de cada mesociclo, semana, sesión, bloque y ejercicio |
+| `crear_programa` | Crea un programa completo; puede archivar los anteriores del atleta |
+| `agregar_semanas` | Agrega mesociclos al final de un programa |
+| `editar_programa` | Nombre, descripción, lunes de inicio o atleta |
+| `archivar_programa` | Archiva o reactiva |
+| `eliminar_programa` | Borra; si tiene registros del atleta, lo archiva |
+| `asignar_programa` | Copia una plantilla (o un programa) a un atleta desde un lunes |
+| `guardar_como_plantilla` | Copia un programa como plantilla |
+| `editar_mesociclo`, `eliminar_mesociclo` | Nombre, objetivo y notas; borrar |
+| `editar_semana`, `duplicar_semana`, `eliminar_semana` | Nombre y objetivo; copiar con progresión (kg, reps, series, RPE); borrar |
+| `agregar_sesion`, `editar_sesion`, `duplicar_sesion`, `eliminar_sesion` | Día con su contenido; nombre, día, color, notas o contenido completo; copiar a otra semana; borrar |
+| `agregar_bloque`, `editar_bloque`, `eliminar_bloque` | Bloque con ejercicios; título y orden; borrar |
+| `agregar_ejercicio`, `editar_ejercicio`, `quitar_ejercicio` | Ejercicio prescrito; series, reps, kg, RPE, descanso, notas, reemplazo y posición; quitar |
+| `editar_ejercicio_en_semanas` | Los mismos cambios a un ejercicio en un rango de semanas, día o bloque |
+
+**Biblioteca y configuración**
+
+| Herramienta | Qué hace |
+|---|---|
+| `buscar_ejercicios` | Busca por nombre, músculo o equipamiento; traduce términos comunes en español |
+| `crear_ejercicio_biblioteca`, `editar_ejercicio_biblioteca` | Ejercicios propios del centro (video, instrucciones, tipo de carga) o archivarlos |
+| `listar_bloques`, `crear_tipo_bloque`, `editar_tipo_bloque` | Tipos de bloque de sesión: crear, renombrar, ordenar, archivar |
+
+El agente actúa como el entrenador que lo autorizó y solo ve su centro. Usa las mismas acciones que la app, con las mismas reglas: lo que el atleta ya registró no se borra (borrar una sesión, bloque o ejercicio con series registradas se rechaza, y un programa con registros se archiva).
 
 ## Cómo funciona
 
