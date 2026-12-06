@@ -1639,5 +1639,55 @@
   "block": "construccion",
   "equipment": [],
   "unilateral": false
+ },
+ {
+  "id": "lat-pull-down",
+  "name": "Lat pull down",
+  "videoUrl": "https://youtube.com/shorts/lmatGLlm1qs",
+  "pattern": "VERTICAL_PULL",
+  "loadType": "EXTERNAL",
+  "block": "primario",
+  "equipment": ["polea"],
+  "unilateral": false
+ },
+ {
+  "id": "chest-press-machine",
+  "name": "Chest press máquina",
+  "videoUrl": "https://youtube.com/shorts/2awX3rTGa1k",
+  "pattern": "HORIZONTAL_PUSH",
+  "loadType": "EXTERNAL",
+  "block": "primario",
+  "equipment": ["máquina"],
+  "unilateral": false
+ },
+ {
+  "id": "pull-over",
+  "name": "Pull over",
+  "videoUrl": "https://youtube.com/shorts/poib0kh7b6Y",
+  "pattern": "VERTICAL_PULL",
+  "loadType": "EXTERNAL",
+  "block": "secundario",
+  "equipment": ["polea"],
+  "unilateral": false
+ },
+ {
+  "id": "2db-reverse-fly",
+  "name": "2 DB reverse fly",
+  "videoUrl": "https://youtube.com/shorts/apcNuGp97sY",
+  "pattern": "ISOLATION",
+  "loadType": "EXTERNAL",
+  "block": "variabilidad",
+  "equipment": ["mancuernas"],
+  "unilateral": false
+ },
+ {
+  "id": "bb-biceps-scott",
+  "name": "BB bíceps en banco Scott",
+  "videoUrl": null,
+  "pattern": "ISOLATION",
+  "loadType": "EXTERNAL",
+  "block": "variabilidad",
+  "equipment": ["barra", "banco"],
+  "unilateral": false
  }
 ]

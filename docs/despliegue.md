@@ -147,3 +147,17 @@ docker compose run --rm migrate npx tsx prisma/seed/semana.ts --email tu-email-d
 ```
 
 Los días que ya se hicieron en la planilla quedan registrados (series, RPE, regeneración y comentario) y los pendientes quedan planificados, con el RPE de la planilla como objetivo. Correrlo de nuevo no duplica nada; con `--reemplazar` borra esa carga y la vuelve a crear, incluidos los registros hechos en la app sobre ella. Para otra semana: `--archivo prisma/data/semana-AAAA-MM-DD.json`.
+
+## Cargar la rutina de fútbol
+
+Programa de 15 semanas (piernas el martes, tren superior el jueves y el fin de semana), descrito en [rutina-futbol.md](rutina-futbol.md). Se carga en la cuenta indicada, empezando el lunes que viene:
+
+```bash
+docker compose run --rm migrate npx tsx prisma/seed/rutina-futbol.ts --email tu-email-de-la-cuenta --archivar-anteriores
+```
+
+- `--archivar-anteriores` archiva los otros programas activos de esa cuenta, para que no se mezclen sesiones. Los registros hechos se conservan.
+- `--inicio AAAA-MM-DD` elige otro lunes de inicio.
+- Correrlo de nuevo no duplica nada; con `--reemplazar` borra la rutina y la vuelve a crear, incluidos los registros hechos en ella.
+
+Solo la primera semana trae kilos. Desde la segunda, la app los calcula con el RPE anotado en cada ejercicio.
