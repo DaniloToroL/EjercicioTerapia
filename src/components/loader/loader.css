@@ -1,0 +1,196 @@
+/*
+ * Animaciones de carga: solo SVG y CSS, sin imágenes ni fuentes que descargar.
+ * Van en el CSS de la app, que el service worker guarda en caché, así que aparecen al instante.
+ * Cuál se ve lo decide el atributo data-loader del layout (se elige en Configuración).
+ */
+.ld {
+  --ld-accent: #059669;
+  --ld-slow: 1;
+  width: 7.5rem;
+  height: 5rem;
+  overflow: visible;
+  color: var(--foreground);
+}
+.dark .ld {
+  --ld-accent: #34d399;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ld {
+    --ld-slow: 3;
+  }
+}
+
+.app-loader .loader-art {
+  display: none;
+}
+[data-loader="barra"] .app-loader .loader-art[data-v="barra"],
+[data-loader="discos"] .app-loader .loader-art[data-v="discos"],
+[data-loader="pulso"] .app-loader .loader-art[data-v="pulso"],
+[data-loader="pesa"] .app-loader .loader-art[data-v="pesa"],
+[data-loader="crono"] .app-loader .loader-art[data-v="crono"] {
+  display: block;
+}
+
+/* 1. Barra: sube y baja con una pausa arriba y abajo, y la sombra se achica al subir. */
+.ld-barra .lift {
+  animation: ld-lift calc(1.4s * var(--ld-slow)) ease-in-out infinite;
+}
+.ld-barra .shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ld-shadow calc(1.4s * var(--ld-slow)) ease-in-out infinite;
+}
+@keyframes ld-lift {
+  0%,
+  12%,
+  100% {
+    transform: translateY(14px);
+  }
+  48%,
+  60% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes ld-shadow {
+  0%,
+  12%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.3;
+  }
+  48%,
+  60% {
+    transform: scaleX(0.55);
+    opacity: 0.1;
+  }
+}
+
+/* 2. Discos: entran uno a uno por cada lado y se descargan juntos. */
+.ld-discos .plate {
+  animation: ld-plate-1 calc(2.4s * var(--ld-slow)) cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+.ld-discos .p2 {
+  animation-name: ld-plate-2;
+}
+.ld-discos .p3 {
+  animation-name: ld-plate-3;
+}
+.ld-discos .r {
+  --dx: 26px;
+}
+.ld-discos .l {
+  --dx: -26px;
+}
+@keyframes ld-plate-1 {
+  0% {
+    transform: translateX(var(--dx));
+    opacity: 0;
+  }
+  12%,
+  80% {
+    transform: none;
+    opacity: 1;
+  }
+  92%,
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes ld-plate-2 {
+  0%,
+  10% {
+    transform: translateX(var(--dx));
+    opacity: 0;
+  }
+  22%,
+  80% {
+    transform: none;
+    opacity: 1;
+  }
+  92%,
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes ld-plate-3 {
+  0%,
+  20% {
+    transform: translateX(var(--dx));
+    opacity: 0;
+  }
+  32%,
+  80% {
+    transform: none;
+    opacity: 1;
+  }
+  92%,
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+
+/* 3. Pulso: un tramo de color recorre la línea del electrocardiograma. */
+.ld-pulso .base {
+  opacity: 0.15;
+}
+.ld-pulso .beat {
+  stroke: var(--ld-accent);
+  stroke-dasharray: 28 128;
+  animation: ld-beat calc(1.6s * var(--ld-slow)) linear infinite;
+}
+@keyframes ld-beat {
+  from {
+    stroke-dashoffset: 28;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+/* 4. Pesa rusa: swing de lado a lado, como un péndulo. */
+.ld-pesa .swing {
+  transform-box: view-box;
+  transform-origin: 60px 6px;
+  animation: ld-swing calc(1.3s * var(--ld-slow)) ease-in-out infinite;
+}
+.ld-pesa .trail {
+  opacity: 0.2;
+  stroke-dasharray: 2 5;
+}
+@keyframes ld-swing {
+  0%,
+  100% {
+    transform: rotate(52deg);
+  }
+  50% {
+    transform: rotate(-52deg);
+  }
+}
+
+/* 5. Cronómetro: la aguja gira y el anillo se llena y se vacía detrás de ella. */
+.ld-crono .arc {
+  stroke: var(--ld-accent);
+  stroke-dasharray: 100 100;
+  animation: ld-arc calc(2s * var(--ld-slow)) linear infinite;
+}
+.ld-crono .hand {
+  transform-box: view-box;
+  transform-origin: 60px 44px;
+  animation: ld-spin calc(1s * var(--ld-slow)) linear infinite;
+}
+@keyframes ld-arc {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes ld-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

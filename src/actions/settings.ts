@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/actions/auth";
 import { requireCoach } from "@/lib/auth";
+import { LOADERS } from "@/lib/loaders";
 import { prisma } from "@/lib/prisma";
 
 const thresholdsSchema = z
@@ -106,5 +107,14 @@ export async function updateEmaIssuers(input: string[]): Promise<ActionResult> {
   if (taken) return { ok: false, error: "Uno de los emisores ya está registrado en otro centro" };
   await prisma.organization.update({ where: { id: coach.orgId }, data: { emaIssuers: issuers } });
   revalidatePath("/coach/configuracion");
+  return { ok: true };
+}
+
+export async function updateLoader(id: string): Promise<ActionResult> {
+  const coach = await requireCoach();
+  if (!LOADERS.some((l) => l.id === id)) return { ok: false, error: "Animación no válida" };
+  await prisma.organization.update({ where: { id: coach.orgId }, data: { loader: id } });
+  // La animación vive en los layouts del entrenador y del atleta.
+  revalidatePath("/", "layout");
   return { ok: true };
 }

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/app-nav";
+import { LoaderPicker } from "@/components/loader/loader-picker";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireCoach } from "@/lib/auth";
 import { APP_TIMEZONE } from "@/lib/dates";
+import { loaderId } from "@/lib/loaders";
 import { parseThresholds } from "@/lib/metrics";
 import { mcpUrl } from "@/lib/oauth";
 import { prisma } from "@/lib/prisma";
@@ -60,6 +62,15 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent>
           <ThresholdsForm initial={parseThresholds(org.wellnessThresholds)} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Animación de carga</CardTitle>
+          <CardDescription>Se ve mientras carga una pantalla, en la app del atleta y en este panel. Toca la que quieras usar.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <LoaderPicker current={loaderId(org.loader)} />
         </CardContent>
       </Card>
       <Card>

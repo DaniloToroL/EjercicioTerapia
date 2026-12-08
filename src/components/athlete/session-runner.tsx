@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, CheckCheck, ChevronDown, ChevronLeft, Gauge, History, Info, Play, Plus, RotateCcw } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -8,6 +9,7 @@ import { finishWorkout, reopenWorkout, resetWorkout } from "@/actions/workouts";
 import { RestBar } from "@/components/athlete/rest-timer";
 import { SessionClock } from "@/components/athlete/session-clock";
 import { type EditField, type EditKey, SetEditDialog } from "@/components/athlete/set-edit-dialog";
+import { type LastTime, type Prescription, type Suggestion, extras, hasKgFor, lastText, prescribedKg, suggestionDetail } from "@/components/athlete/session-format";
 import { StopwatchDial } from "@/components/athlete/stopwatch-dial";
 import { WellnessForm } from "@/components/athlete/wellness-form";
 import { VideoPlayer } from "@/components/video-player";
@@ -27,15 +29,12 @@ import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import type { SessionView } from "@/lib/athlete-view";
 import { WELLNESS_LEVEL_LABELS, WELLNESS_LEVEL_STYLES, sessionColor } from "@/lib/constants";
-import { formatDateCompact, formatDateShort } from "@/lib/dates";
+import { formatDateCompact } from "@/lib/dates";
 import { formatNumber } from "@/lib/metrics";
 import { clearSession, pendingForSession, saveExerciseRpe, saveSet, subscribePending } from "@/lib/offline-queue";
 import { playSound, unlockSound } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 
-type Prescription = SessionView["session"]["blocks"][number]["items"][number];
-type LastTime = SessionView["lastByExercise"][string];
-type Suggestion = SessionView["suggestions"][string];
 type SetState = { reps: string; loadKg: string; seconds: string; done: boolean; queued?: boolean };
 /** Lo que indicó el entrenador para cada serie; sirve para mostrar si el atleta hizo más o menos. */
 type Baseline = { reps: string; loadKg: string; seconds: string };
@@ -58,23 +57,6 @@ function clock() {
   return Date.now();
 }
 
-function roundTo(value: number, step = 2.5) {
-  return Math.round(value / step) * step;
-}
-
-/** Carga indicada por el entrenador; si la dio en % del 1RM se calcula con el mejor 1RM estimado. */
-function prescribedKg(p: Prescription, best1RM: number | undefined) {
-  if (p.loadKg != null) return p.loadKg;
-  if (p.loadPct && best1RM) return roundTo((p.loadPct / 100) * best1RM);
-  return null;
-}
-
-/** Con columna de kilos: carga externa, o peso corporal con lastre indicado o sugerido. */
-function hasKgFor(p: Prescription, suggestion: Suggestion | undefined) {
-  const t = p.exercise.loadType;
-  return t === "EXTERNAL" || (t === "BODYWEIGHT" && (p.loadKg != null || !!suggestion));
-}
-
 /** El RPE se pide donde importa: con objetivo del entrenador o con carga externa. */
 function needsRpe(p: Prescription) {
   return p.rpeTarget != null || p.exercise.loadType === "EXTERNAL";
@@ -83,32 +65,6 @@ function needsRpe(p: Prescription) {
 /** Descanso que se inicia solo al marcar una serie: el indicado o, con carga externa, 2 minutos. */
 function defaultRest(p: Prescription) {
   return p.restSec ?? (p.exercise.loadType === "EXTERNAL" ? 120 : null);
-}
-
-/** De dónde sale la carga sugerida: "19 nov: 8x75 a RPE 9; para 6 reps a RPE 8". */
-function suggestionDetail(s: Suggestion) {
-  const r = s.reference;
-  const from = `${r.date ? `${formatDateShort(r.date)}: ` : ""}${r.reps}x${formatNumber(r.kg, 1)} a RPE ${formatNumber(r.rpe, 1)}`;
-  const to = `para ${s.targetReps} reps a RPE ${formatNumber(s.targetRpe, 1)}${s.defaultTarget ? " (por defecto)" : ""}`;
-  const notes = [s.capped && "ajuste limitado", s.confidence === "baja" && "estimación aproximada"].filter(Boolean).join(", ");
-  return `${from}; ${to}${notes ? ` (${notes})` : ""}`;
-}
-
-/** Datos que no están en la tabla (tempo, descanso, % del 1RM). */
-function extras(p: Prescription) {
-  const parts: string[] = [];
-  if (p.loadKg == null && p.loadPct) parts.push(`${p.loadPct}% 1RM`);
-  if (p.tempo) parts.push(`tempo ${p.tempo}`);
-  if (p.restSec) parts.push(`descanso ${p.restSec >= 60 ? `${Math.floor(p.restSec / 60)}:${String(p.restSec % 60).padStart(2, "0")} min` : `${p.restSec} s`}`);
-  return parts.join(", ");
-}
-
-function lastText(last: LastTime | undefined, isTime: boolean) {
-  if (!last) return null;
-  const sets = last.sets
-    .slice(0, 6)
-    .map((s) => `${isTime ? `${s.seconds ?? 0}s` : (s.reps ?? 0)}${s.loadKg != null ? `x${formatNumber(s.loadKg, 1)}` : ""}`);
-  return `${formatDateShort(last.date)}: ${sets.join(", ")}${last.rpe != null ? `, RPE ${formatNumber(last.rpe, 1)}` : ""}`;
 }
 
 /** Resumen de una fila cerrada: "3×5 · 105 kg". Si ya está hecho, con lo que se registró. */
@@ -901,9 +857,14 @@ export function SessionRunner({ view }: { view: SessionView }) {
       {needsCheckin ? (
         <>
           <WellnessForm sessionId={sessionId} thresholds={view.thresholds} onDone={() => router.refresh()} />
-          <Button variant="link" className="w-full" onClick={() => setSkipCheckin(true)}>
-            Ver la sesión sin hacer el check-in
-          </Button>
+          <div className="flex flex-col items-center">
+            <Button variant="link" asChild>
+              <Link href={`/atleta/sesion/${sessionId}/ver`}>Ver la rutina sin empezar</Link>
+            </Button>
+            <Button variant="link" className="text-muted-foreground" onClick={() => setSkipCheckin(true)}>
+              Ver la sesión sin hacer el check-in
+            </Button>
+          </div>
         </>
       ) : (
         <>
