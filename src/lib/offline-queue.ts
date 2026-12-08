@@ -103,3 +103,10 @@ export function pendingForSession(sessionId: string) {
     rpes: items.flatMap((i) => (i.kind === "rpe" ? [i.input] : [])),
   };
 }
+
+/** Descarta los registros en cola de una sesión (al reiniciarla). */
+export function clearSession(sessionId: string) {
+  const q = read();
+  const keep = Object.fromEntries(Object.entries(q).filter(([, i]) => i.input.sessionId !== sessionId));
+  if (Object.keys(keep).length !== Object.keys(q).length) write(keep);
+}

@@ -135,7 +135,10 @@ export async function finishWorkout(input: z.input<typeof finishSchema>): Promis
   const s = await athleteSession(d.sessionId, user.id);
   if (!s) return { ok: false, error: "Sesión no encontrada" };
   const workout = await ensureWorkout(d.sessionId, user.id, todayISO());
-  const minutes = d.durationMin ?? Math.max(1, Math.round((Date.now() - workout.startedAt.getTime()) / 60000));
+  // La duración automática parte con la primera serie hecha, no con el check-in (que puede ser de horas antes).
+  const first = await prisma.setLog.findFirst({ where: { workoutLogId: workout.id, done: true }, orderBy: { updatedAt: "asc" }, select: { updatedAt: true } });
+  const start = first?.updatedAt ?? workout.startedAt;
+  const minutes = d.durationMin ?? Math.max(1, Math.round((Date.now() - start.getTime()) / 60000));
   await prisma.workoutLog.update({
     where: { id: workout.id },
     data: { sessionRpe: d.sessionRpe, durationMin: Math.min(minutes, 600), comment: d.comment || null, completedAt: new Date() },
@@ -152,5 +155,25 @@ export async function reopenWorkout(sessionId: string): Promise<ActionResult> {
   if (!s) return { ok: false, error: "Sesión no encontrada" };
   await prisma.workoutLog.updateMany({ where: { sessionId, athleteId: user.id }, data: { completedAt: null } });
   revalidatePath(`/atleta/sesion/${sessionId}`);
+  return { ok: true };
+}
+
+/**
+ * Empieza de nuevo una sesión sin terminar: borra sus series y RPE. El check-in se conserva si es de hoy;
+ * si es de otro día (la sesión quedó abierta), también se borra para volver a hacerlo.
+ */
+export async function resetWorkout(sessionId: string): Promise<ActionResult> {
+  const user = await requireUser();
+  const s = await athleteSession(sessionId, user.id);
+  if (!s) return { ok: false, error: "Sesión no encontrada" };
+  const workout = await prisma.workoutLog.findUnique({ where: { sessionId_athleteId: { sessionId, athleteId: user.id } }, select: { completedAt: true } });
+  if (workout?.completedAt) return { ok: false, error: "La sesión ya está terminada: usa Editar registro" };
+  await prisma.$transaction([
+    prisma.workoutLog.deleteMany({ where: { sessionId, athleteId: user.id } }),
+    prisma.wellnessCheckin.deleteMany({ where: { sessionId, athleteId: user.id, date: { lt: fromISODate(todayISO()) } } }),
+  ]);
+  revalidatePath(`/atleta/sesion/${sessionId}`);
+  revalidatePath("/atleta");
+  revalidatePath("/coach");
   return { ok: true };
 }

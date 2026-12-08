@@ -1,16 +1,26 @@
 "use client";
 
-import { Check, CheckCheck, ChevronDown, ChevronLeft, Gauge, History, Info, Play, Plus } from "lucide-react";
+import { Check, CheckCheck, ChevronDown, ChevronLeft, Gauge, History, Info, Play, Plus, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { finishWorkout, reopenWorkout } from "@/actions/workouts";
+import { finishWorkout, reopenWorkout, resetWorkout } from "@/actions/workouts";
 import { RestBar } from "@/components/athlete/rest-timer";
 import { SessionClock } from "@/components/athlete/session-clock";
 import { type EditField, type EditKey, SetEditDialog } from "@/components/athlete/set-edit-dialog";
 import { StopwatchDial } from "@/components/athlete/stopwatch-dial";
 import { WellnessForm } from "@/components/athlete/wellness-form";
 import { VideoPlayer } from "@/components/video-player";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
@@ -19,7 +29,7 @@ import type { SessionView } from "@/lib/athlete-view";
 import { WELLNESS_LEVEL_LABELS, WELLNESS_LEVEL_STYLES, sessionColor } from "@/lib/constants";
 import { formatDateCompact, formatDateShort } from "@/lib/dates";
 import { formatNumber } from "@/lib/metrics";
-import { pendingForSession, saveExerciseRpe, saveSet, subscribePending } from "@/lib/offline-queue";
+import { clearSession, pendingForSession, saveExerciseRpe, saveSet, subscribePending } from "@/lib/offline-queue";
 import { cn } from "@/lib/utils";
 
 type Prescription = SessionView["session"]["blocks"][number]["items"][number];
@@ -442,12 +452,19 @@ function ExerciseItem({
   );
 }
 
+/** Fecha local (AAAA-MM-DD) de una hora en milisegundos. */
+function localISODate(ms: number) {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 function buildInitial(view: SessionView) {
   const state: Record<string, SetState> = {};
   const counts: Record<string, number> = {};
   const baselines: Record<string, Baseline> = {};
   const rpe: Record<string, number | null> = {};
   const blockStarts: Record<string, number> = {};
+  let sessionStart: number | null = null;
   const logged = new Map((view.workout?.sets ?? []).map((s) => [key(s.prescriptionId, s.setNumber), s]));
   let openId: string | null = null;
   for (const b of view.session.blocks) {
@@ -473,6 +490,7 @@ function buildInitial(view: SessionView) {
       for (const s of mine) {
         const at = Date.parse(s.at);
         if (s.done && (!blockStarts[b.id] || at < blockStarts[b.id])) blockStarts[b.id] = at;
+        if (s.done && (sessionStart == null || at < sessionStart)) sessionStart = at;
       }
     }
   }
@@ -483,7 +501,8 @@ function buildInitial(view: SessionView) {
     rpe,
     blockStarts,
     openId: view.workout?.completedAt ? null : openId,
-    sessionStart: view.workout ? Date.parse(view.workout.startedAt) : null,
+    // El reloj parte con la primera serie hecha, no con el check-in.
+    sessionStart,
   };
 }
 
@@ -719,8 +738,29 @@ export function SessionRunner({ view }: { view: SessionView }) {
   const totalSets = Object.values(counts).reduce((s, n) => s + n, 0);
   const doneSets = Object.values(sets).filter((s) => s.done).length;
   const exerciseDone = items.filter((x) => isComplete(x.p.id)).length;
-  const startedAt = view.workout?.startedAt ? new Date(view.workout.startedAt) : null;
-  const [defaultMinutes] = useState(() => (startedAt ? Math.max(1, Math.round((Date.now() - startedAt.getTime()) / 60000)) : null));
+  const [openedAt] = useState(() => Date.now());
+  const defaultMinutes = sessionStart ? Math.min(600, Math.max(1, Math.round((openedAt - sessionStart) / 60000))) : null;
+  // Una sesión que quedó abierta desde otro día (o hace horas) probablemente se empezó sin querer.
+  const staleSince = !completed && sessionStart != null && openedAt - sessionStart > 6 * 3600 * 1000 ? localISODate(sessionStart) : null;
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
+
+  async function reset() {
+    setResetting(true);
+    try {
+      const res = await resetWorkout(sessionId);
+      if (!res.ok) toast.error(res.error);
+      else {
+        clearSession(sessionId);
+        setRest(null);
+        setConfirmReset(false);
+        router.refresh();
+      }
+    } catch {
+      toast.error("Sin conexión: intenta de nuevo cuando tengas señal.");
+    }
+    setResetting(false);
+  }
 
   // Bloque del reloj: el del ejercicio abierto o, si no hay, el último que empezó.
   const clockBlockId =
@@ -870,6 +910,17 @@ export function SessionRunner({ view }: { view: SessionView }) {
             </div>
           )}
 
+          {staleSince && (
+            <div className="flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950/40">
+              <p className="min-w-0 flex-1" suppressHydrationWarning>
+                Esta sesión quedó abierta desde el {formatDateCompact(staleSince)}. ¿La empiezas de nuevo?
+              </p>
+              <Button size="sm" variant="outline" onClick={() => setConfirmReset(true)}>
+                Reiniciar
+              </Button>
+            </div>
+          )}
+
           {completed ? (
             <div className="flex items-center justify-between gap-3 rounded-xl border bg-card p-3 text-sm">
               <div>
@@ -986,6 +1037,12 @@ export function SessionRunner({ view }: { view: SessionView }) {
                   {finishing ? "Guardando..." : "Terminar y guardar"}
                 </Button>
               </form>
+              {view.workout && (
+                <Button variant="ghost" size="sm" className="w-full text-muted-foreground" onClick={() => setConfirmReset(true)}>
+                  <RotateCcw />
+                  Reiniciar sesión
+                </Button>
+              )}
             </section>
           )}
 
@@ -999,6 +1056,26 @@ export function SessionRunner({ view }: { view: SessionView }) {
       )}
 
       {editDialog}
+      <AlertDialog open={confirmReset} onOpenChange={setConfirmReset}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Reiniciar la sesión?</AlertDialogTitle>
+            <AlertDialogDescription>Se borran las series y RPE que marcaste en esta sesión y el reloj vuelve a cero.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={resetting}
+              onClick={(e) => {
+                e.preventDefault();
+                void reset();
+              }}
+            >
+              Reiniciar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
