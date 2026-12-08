@@ -4,6 +4,7 @@ import { Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatElapsed } from "@/components/athlete/session-clock";
+import { playSound, unlockSound } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 
 const SIZE = 220;
@@ -15,21 +16,6 @@ const CIRCUMFERENCE = 2 * Math.PI * R;
 function point(sec: number, radius: number) {
   const a = ((sec / 60) * 360 - 90) * (Math.PI / 180);
   return { x: C + radius * Math.cos(a), y: C + radius * Math.sin(a) };
-}
-
-/** Pitido corto con Web Audio (en iOS solo suena si el contexto se creó con un toque). */
-function beep(ctx: AudioContext | null) {
-  if (!ctx) return;
-  for (const delay of [0, 0.2]) {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.value = 880;
-    gain.gain.setValueAtTime(0.2, ctx.currentTime + delay);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.15);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(ctx.currentTime + delay);
-    osc.stop(ctx.currentTime + delay + 0.16);
-  }
 }
 
 /**
@@ -51,7 +37,6 @@ export function StopwatchDial({
   const [accumulated, setAccumulated] = useState(0);
   const [now, setNow] = useState(0);
   const reached = useRef(false);
-  const audio = useRef<AudioContext | null>(null);
   const running = startAt != null;
   const elapsed = accumulated + (running ? Math.max(0, now - startAt) : 0);
   const sec = elapsed / 1000;
@@ -72,11 +57,9 @@ export function StopwatchDial({
     if (running && done && !reached.current) {
       reached.current = true;
       navigator.vibrate?.([300, 100, 300]);
-      beep(audio.current);
+      playSound("timer");
     }
   }, [running, done]);
-
-  useEffect(() => () => void audio.current?.close(), []);
 
   function toggle() {
     if (running) {
@@ -84,8 +67,7 @@ export function StopwatchDial({
       setStartAt(null);
       return;
     }
-    if (!audio.current && typeof AudioContext !== "undefined") audio.current = new AudioContext();
-    void audio.current?.resume();
+    unlockSound();
     setNow(Date.now());
     setStartAt(Date.now());
   }

@@ -1,9 +1,10 @@
 "use client";
 
-import { Timer } from "lucide-react";
+import { Timer, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatElapsed } from "@/components/athlete/session-clock";
+import { playSound, setSoundEnabled, unlockSound, useSoundEnabled } from "@/lib/sound";
 
 const PRESETS = [90, 120, 180];
 
@@ -19,6 +20,7 @@ function Countdown({ endsAt, onAdd, onStop }: { endsAt: number; onAdd: (sec: num
   useEffect(() => {
     if (left === 0) {
       navigator.vibrate?.([200, 100, 200]);
+      playSound("rest");
       const t = setTimeout(onStop, 1500);
       return () => clearTimeout(t);
     }
@@ -71,7 +73,29 @@ export function RestBar({
             ))}
           </>
         )}
+        <SoundToggle />
       </div>
     </div>
+  );
+}
+
+/** Activa o silencia los sonidos de la sesión (fin de bloque, de descanso y del cronómetro). */
+function SoundToggle() {
+  const on = useSoundEnabled();
+  return (
+    <Button
+      size="icon"
+      variant="ghost"
+      className="size-9 shrink-0 text-muted-foreground"
+      aria-label={on ? "Silenciar sonidos" : "Activar sonidos"}
+      aria-pressed={on}
+      onClick={() => {
+        unlockSound();
+        setSoundEnabled(!on);
+        if (!on) playSound("block");
+      }}
+    >
+      {on ? <Volume2 /> : <VolumeX />}
+    </Button>
   );
 }

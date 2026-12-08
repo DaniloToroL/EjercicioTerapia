@@ -30,6 +30,7 @@ import { WELLNESS_LEVEL_LABELS, WELLNESS_LEVEL_STYLES, sessionColor } from "@/li
 import { formatDateCompact, formatDateShort } from "@/lib/dates";
 import { formatNumber } from "@/lib/metrics";
 import { clearSession, pendingForSession, saveExerciseRpe, saveSet, subscribePending } from "@/lib/offline-queue";
+import { playSound, unlockSound } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 
 type Prescription = SessionView["session"]["blocks"][number]["items"][number];
@@ -557,6 +558,12 @@ export function SessionRunner({ view }: { view: SessionView }) {
     setRpe((prev) => ({ ...prev, ...Object.fromEntries(pending.rpes.map((r) => [r.prescriptionId, r.rpe])) }));
   }, [sessionId]);
 
+  // El navegador solo permite sonido después de un toque (y lo suspende al pasar a segundo plano): cada toque lo reactiva.
+  useEffect(() => {
+    document.addEventListener("pointerdown", unlockSound);
+    return () => document.removeEventListener("pointerdown", unlockSound);
+  }, []);
+
   // Un descanso en curso sigue al volver a abrir la app.
   useEffect(() => {
     const stored = Number(localStorage.getItem(restKey(sessionId)) ?? 0);
@@ -644,6 +651,8 @@ export function SessionRunner({ view }: { view: SessionView }) {
     if (rest && !items.every((x) => isComplete(x.p.id, next))) setRest(clock() + rest * 1000);
     if (!isComplete(p.id, sets) && isComplete(p.id, next)) {
       const blockId = byId.get(p.id)?.blockId;
+      const blockItems = items.filter((x) => x.blockId === blockId);
+      if (blockItems.every((x) => isComplete(x.p.id, next))) playSound("block");
       if (blockId) {
         setExpanded((e) => {
           const copy = { ...e };
