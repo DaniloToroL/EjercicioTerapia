@@ -1,26 +1,42 @@
+"use client";
+
 import "./loader.css";
-import { LOADERS, type LoaderId } from "@/lib/loaders";
+import { useLayoutEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
-export { DEFAULT_LOADER, LOADERS, type LoaderId, loaderId } from "@/lib/loaders";
+const ARTS = ["discos", "crono", "pulso"] as const;
+type ArtId = (typeof ARTS)[number];
 
-/** El dibujo animado de cada opción. */
-export function LoaderArt({ id, className }: { id: LoaderId; className?: string }) {
+/** Frases clásicas de gimnasio que van saliendo mientras carga (19: así no quedan pegadas al mismo dibujo). */
+const PHRASES = [
+  "No pain, no gain.",
+  "Light weight, baby!",
+  "Yeah buddy!",
+  "Una más. Siempre queda una más.",
+  "Nunca te saltes el día de pierna.",
+  "Entrena duro o vete a casa.",
+  "El hierro nunca miente.",
+  "Sin excusas.",
+  "La disciplina le gana a la motivación.",
+  "Lo que no te mata te hace más fuerte.",
+  "Primero la técnica, después el peso.",
+  "Come, entrena, duerme, repite.",
+  "El descanso también es entrenamiento.",
+  "No cuentes las reps: haz que cuenten.",
+  "Hoy no se falla.",
+  "La constancia le gana al talento.",
+  "Lunes: día internacional de pecho.",
+  "Tu único rival eres tú.",
+  "Mente fuerte, cuerpo fuerte.",
+];
+
+/** Cada cuánto cambian el dibujo y la frase. */
+const TICK_MS = 2600;
+
+/** Cada dibujo animado. */
+function LoaderArt({ id, className }: { id: ArtId; className?: string }) {
   const svg = { viewBox: "0 0 120 80", "aria-hidden": true, className: cn("ld", `ld-${id}`, className) } as const;
   switch (id) {
-    case "barra":
-      return (
-        <svg {...svg}>
-          <ellipse className="shadow" cx="60" cy="74" rx="36" ry="3" fill="currentColor" />
-          <g className="lift">
-            <rect x="10" y="36" width="100" height="4" rx="2" fill="currentColor" />
-            <rect x="20" y="22" width="9" height="32" rx="2" fill="var(--ld-accent)" />
-            <rect x="30" y="27" width="5" height="22" rx="1.5" fill="currentColor" />
-            <rect x="91" y="22" width="9" height="32" rx="2" fill="var(--ld-accent)" />
-            <rect x="85" y="27" width="5" height="22" rx="1.5" fill="currentColor" />
-          </g>
-        </svg>
-      );
     case "discos":
       return (
         <svg {...svg}>
@@ -45,20 +61,6 @@ export function LoaderArt({ id, className }: { id: LoaderId; className?: string 
         </svg>
       );
     }
-    case "pesa":
-      return (
-        <svg {...svg}>
-          <path className="trail" d="M19 38 A52 52 0 0 0 101 38" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          <g className="swing">
-            <line x1="60" y1="6" x2="60" y2="36" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.6" />
-            <path d="M51 47 C51 33 69 33 69 47" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
-            <circle cx="60" cy="58" r="14" fill="var(--ld-accent)" />
-            <rect x="52" y="67" width="16" height="5" rx="2" fill="var(--ld-accent)" />
-            <circle cx="55" cy="53" r="3" fill="#fff" opacity="0.35" />
-          </g>
-          <circle cx="60" cy="6" r="3" fill="currentColor" />
-        </svg>
-      );
     case "crono":
       return (
         <svg {...svg}>
@@ -74,16 +76,28 @@ export function LoaderArt({ id, className }: { id: LoaderId; className?: string 
   }
 }
 
-/** Pantalla de carga: dibuja las cinco y el CSS muestra la elegida por el centro (data-loader del layout). */
+/** Pantalla de carga: alterna discos, cronómetro y pulso con una frase de gimnasio que va cambiando. */
 export function AppLoader() {
+  const [tick, setTick] = useState(0);
+  // Arranca en un punto al azar para no ver siempre lo mismo; antes de pintar, así no salta.
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTick(Math.floor(Math.random() * ARTS.length * PHRASES.length));
+    const t = setInterval(() => setTick((n) => n + 1), TICK_MS);
+    return () => clearInterval(t);
+  }, []);
+  const art = ARTS[tick % ARTS.length];
+  const phrase = PHRASES[tick % PHRASES.length];
+
   return (
-    <div role="status" className="app-loader flex min-h-[55svh] flex-col items-center justify-center gap-3">
-      {LOADERS.map((l) => (
-        <div key={l.id} className="loader-art" data-v={l.id}>
-          <LoaderArt id={l.id} />
-        </div>
-      ))}
-      <span className="text-xs text-muted-foreground">Cargando…</span>
+    <div role="status" className="flex min-h-[55svh] flex-col items-center justify-center gap-4 px-6">
+      <span className="sr-only">Cargando</span>
+      <div key={art} aria-hidden="true" className="animate-in duration-300 fade-in-0 zoom-in-95">
+        <LoaderArt id={art} />
+      </div>
+      <p key={phrase} aria-hidden="true" className="min-h-10 max-w-64 animate-in text-center text-sm font-medium text-muted-foreground duration-500 fade-in-0 slide-in-from-bottom-1">
+        {phrase}
+      </p>
     </div>
   );
 }

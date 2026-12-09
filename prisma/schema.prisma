@@ -75,8 +75,6 @@ model Organization {
   active             Boolean  @default(true) // el superadmin puede suspender un centro
   // Emisores de confianza para la conexión automática de agentes (Enterprise Managed Auth de Claude).
   emaIssuers         String[] @default([])
-  // Animación que se ve mientras carga una pantalla (barra, discos, pulso, pesa, crono); vacío = barra.
-  loader             String?
   createdAt          DateTime @default(now())
 
   users      User[]

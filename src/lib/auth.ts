@@ -105,8 +105,6 @@ export type SessionUser = {
   /** Centro al que pertenece la cuenta. */
   homeOrgId: string;
   isSuperadmin: boolean;
-  /** Animación de carga del centro de la cuenta. */
-  loader?: string | null;
 };
 
 /** Cookie con el centro que el superadmin abrió desde /admin. */
@@ -138,7 +136,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
       isSuperadmin: true,
       accessMode: true,
       accessToken: true,
-      org: { select: { active: true, loader: true } },
+      org: { select: { active: true } },
     },
   });
   if (!user || !user.active) return null;
@@ -161,7 +159,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
       }
     }
   }
-  return { id: user.id, name: user.name, email: user.email, role, orgId, homeOrgId: user.orgId, isSuperadmin: user.isSuperadmin, loader: user.org.loader };
+  return { id: user.id, name: user.name, email: user.email, role, orgId, homeOrgId: user.orgId, isSuperadmin: user.isSuperadmin };
 }
 
 export async function requireSuperadmin() {
