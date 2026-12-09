@@ -1,6 +1,7 @@
 import { BookOpen, CalendarRange, Settings, ShieldCheck, Smartphone, Users } from "lucide-react";
 import { exitOrganization } from "@/actions/admin";
 import { CoachShell, type NavItem } from "@/components/app-nav";
+import { LoaderGate } from "@/components/loader/loaders";
 import { Button } from "@/components/ui/button";
 import { requireCoach } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -31,7 +32,7 @@ export default async function CoachLayout({ children }: LayoutProps<"/coach">) {
           </form>
         </div>
       )}
-      {children}
+      <LoaderGate>{children}</LoaderGate>
     </CoachShell>
   );
 }

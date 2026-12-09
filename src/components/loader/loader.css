@@ -128,3 +128,11 @@
     transform: rotate(360deg);
   }
 }
+
+/* Si la pantalla de carga se vuelve a montar (espera mínima), el dibujo sigue donde iba. */
+.ld .plate,
+.ld .beat,
+.ld .arc,
+.ld .hand {
+  animation-delay: var(--ld-t, 0s);
+}
