@@ -4,6 +4,7 @@ import type { McpUser } from "@/lib/oauth";
 import { prisma } from "@/lib/prisma";
 import { type Ctx, makeRun, ToolError } from "@/lib/mcp/shared";
 import { registerAthleteTools } from "@/lib/mcp/tools-athletes";
+import { registerImportTools } from "@/lib/mcp/tools-import";
 import { registerLibraryTools } from "@/lib/mcp/tools-library";
 import { registerProgramTools } from "@/lib/mcp/tools-programs";
 import { registerReviewTools } from "@/lib/mcp/tools-review";
@@ -19,6 +20,7 @@ Estructura: programa > mesociclos (bloques de semanas con un objetivo) > semanas
 Crear: listar_atletas (o crear_atleta si el alumno es nuevo), listar_bloques y buscar_ejercicios para los ids; luego crear_programa. Usa "repetir" en una semana para no repetir el mismo contenido. Para una plantilla existente, asignar_programa.
 Editar: ver_programa entrega el id de cada mesociclo, semana, sesión, bloque y ejercicio prescrito; con ellos editar_*, agregar_*, duplicar_* y eliminar_*. Para cambiar un ejercicio en varias semanas, editar_ejercicio_en_semanas.
 Revisar: resumen_atletas (tablero con alertas), ver_atleta, ver_registros, ver_regeneracion, ver_progreso y cargas_sugeridas.
+Historial: importar_historial carga entrenamientos ya hechos (por ejemplo, de una planilla) como registros, en un programa archivado; primero con simular.
 Lo que el atleta ya registró no se borra: las herramientas de borrado lo rechazan. Confirma con el entrenador antes de borrar.`;
 
 export function createMcpServer(user: McpUser) {
@@ -46,5 +48,6 @@ export function createMcpServer(user: McpUser) {
   registerReviewTools(ctx);
   registerLibraryTools(ctx);
   registerProgramTools(ctx);
+  registerImportTools(ctx);
   return server;
 }

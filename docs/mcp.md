@@ -69,6 +69,7 @@ El agente puede hacer lo mismo que el entrenador en la app.
 | `agregar_bloque`, `editar_bloque`, `eliminar_bloque` | Bloque con ejercicios; título y orden; borrar |
 | `agregar_ejercicio`, `editar_ejercicio`, `quitar_ejercicio` | Ejercicio prescrito; series, reps, kg, RPE, descanso, notas, reemplazo y posición; quitar |
 | `editar_ejercicio_en_semanas` | Los mismos cambios a un ejercicio en un rango de semanas, día o bloque |
+| `importar_historial` | Carga entrenamientos ya hechos (por ejemplo, de una planilla) como registros completados, en un programa archivado que cuenta en el progreso; con `simular` solo revisa |
 
 **Biblioteca y configuración**
 
