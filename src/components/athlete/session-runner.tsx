@@ -704,7 +704,22 @@ export function SessionRunner({ view }: { view: SessionView }) {
   const doneSets = Object.values(sets).filter((s) => s.done).length;
   const exerciseDone = items.filter((x) => isComplete(x.p.id)).length;
   const [openedAt] = useState(() => Date.now());
-  const defaultMinutes = sessionStart ? Math.min(600, Math.max(1, Math.round((openedAt - sessionStart) / 60000))) : null;
+  // La duración avanza en vivo, como el reloj total, hasta que el atleta la escribe a mano.
+  const [now, setNow] = useState(openedAt);
+  useEffect(() => {
+    if (completed || sessionStart == null) return;
+    const tick = () => setNow(Date.now());
+    const id = setInterval(tick, 15000);
+    // Al volver a la app (pantalla bloqueada, otra app) se actualiza de inmediato.
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [completed, sessionStart]);
+  const liveMinutes = sessionStart ? Math.min(600, Math.max(1, Math.round((now - sessionStart) / 60000))) : null;
+  // null: automática (el servidor la calcula exacta al guardar).
+  const [durationText, setDurationText] = useState<string | null>(null);
   // Una sesión que quedó abierta desde otro día (o hace horas) probablemente se empezó sin querer.
   const staleSince = !completed && sessionStart != null && openedAt - sessionStart > 6 * 3600 * 1000 ? localISODate(sessionStart) : null;
   const [confirmReset, setConfirmReset] = useState(false);
@@ -741,7 +756,7 @@ export function SessionRunner({ view }: { view: SessionView }) {
     const f = new FormData(e.currentTarget);
     setFinishing(true);
     try {
-      const duration = num(String(f.get("duration") ?? ""));
+      const duration = durationText == null ? null : num(durationText);
       const res = await finishWorkout({
         sessionId,
         sessionRpe,
@@ -1000,7 +1015,14 @@ export function SessionRunner({ view }: { view: SessionView }) {
                   <label htmlFor="duration" className="shrink-0 text-sm">
                     Duración (min)
                   </label>
-                  <Input id="duration" name="duration" inputMode="numeric" defaultValue={defaultMinutes ?? ""} placeholder="Automática" />
+                  <Input
+                    id="duration"
+                    name="duration"
+                    inputMode="numeric"
+                    value={durationText ?? (liveMinutes != null ? String(liveMinutes) : "")}
+                    onChange={(e) => setDurationText(e.target.value)}
+                    placeholder="Automática"
+                  />
                 </div>
                 <Textarea name="comment" rows={2} placeholder="Comentario para tu entrenador (opcional)" defaultValue={view.workout?.comment ?? ""} />
                 <Button type="submit" className="h-11 w-full" disabled={finishing}>
