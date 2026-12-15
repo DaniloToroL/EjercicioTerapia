@@ -86,7 +86,7 @@ export function registerReviewTools({ server, user, orgId, run, athlete }: Ctx) 
     {
       title: "Ver progreso",
       description:
-        "Progreso del atleta: por ejercicio, 1RM estimado (con kg, reps y RPE), relativo al peso corporal, y kilos máximos por sesión (en ejercicios con peso corporal, peso corporal + lastre); por semana, tonelaje, reps, contactos, sesiones y carga interna (RPE x minutos).",
+        "Progreso del atleta: por ejercicio, 1RM estimado (con kg, reps y RPE), relativo al peso corporal, y kilos máximos por sesión (en ejercicios con peso corporal, peso corporal + lastre); resumen por ejercicio base (variantes agrupadas con agrupar_ejercicios); por semana, tonelaje, reps, contactos, sesiones y carga interna (RPE x minutos).",
       inputSchema: {
         atletaId: z.string(),
         ejercicioId: z.string().optional().describe("Solo este ejercicio, con todas sus sesiones"),
@@ -98,11 +98,13 @@ export function registerReviewTools({ server, user, orgId, run, athlete }: Ctx) 
       run(async () => {
         await athlete(atletaId);
         const p = await getProgress(atletaId, orgId);
+        const baseName = new Map(p.groups.filter((g) => g.isBase).flatMap((g) => g.variants.map((v) => [v.id, g.name] as const)));
         const exercises = p.exercises
           .filter((e) => !ejercicioId || e.id === ejercicioId)
           .map((e) => ({
             ejercicioId: e.id,
             nombre: e.name,
+            ejercicioBase: baseName.get(e.id) ?? null,
             sesiones: e.sessions,
             mejor1RM: round(e.best1RM),
             mejorKg: e.bestKg,
@@ -121,6 +123,18 @@ export function registerReviewTools({ server, user, orgId, run, athlete }: Ctx) 
           entrenamientosCompletados: p.totalWorkouts,
           pesoCorporal: p.bodyWeight.current,
           historialPeso: p.bodyWeight.history.length ? p.bodyWeight.history.slice(-12).map((h) => ({ fecha: h.date, kg: h.kg })) : null,
+          porEjercicioBase: ejercicioId
+            ? undefined
+            : p.groups
+                .filter((g) => g.isBase)
+                .map((g) => ({
+                  ejercicioBase: g.name,
+                  variantes: g.variants.length,
+                  sesiones: g.sessions,
+                  mejor1RM: round(g.best1RM),
+                  mejorVariante: g.bestVariant,
+                  mejorRelativo: g.bestRelative,
+                })),
           ejercicios: exercises,
           semanas: ejercicioId
             ? undefined

@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { archiveExercise, createExercise, updateExercise } from "@/actions/exercises";
 import type { LoadType, MovementPattern, VideoProvider } from "@/generated/prisma/enums";
+import { ExerciseBaseField } from "@/components/coach/exercise-base-field";
 import { VideoPlayer } from "@/components/video-player";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -34,6 +35,8 @@ export type EditableExercise = {
   archived: boolean;
   /** Biblioteca global (sin centro): solo la edita el superadmin. */
   isGlobal: boolean;
+  /** Ejercicio base en el centro (agrupa variantes en el progreso). */
+  baseName?: string | null;
 };
 
 function uploadVideo(exerciseId: string, file: File, onProgress: (p: number) => void) {
@@ -62,12 +65,14 @@ export function ExerciseFormDialog({
   open,
   onOpenChange,
   readOnly = false,
+  baseOptions = [],
 }: {
   exercise?: EditableExercise | null;
   blockTypes: { key: string; name: string }[];
   open: boolean;
   onOpenChange: (v: boolean) => void;
   readOnly?: boolean;
+  baseOptions?: string[];
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -148,6 +153,7 @@ export function ExerciseFormDialog({
             <VideoPlayer provider={exercise.videoProvider} url={exercise.videoUrl} title={exercise.name} />
           )}
           {exercise.instructions && <p className="text-sm text-muted-foreground">{exercise.instructions}</p>}
+          <ExerciseBaseField exerciseId={exercise.id} value={exercise.baseName ?? null} options={baseOptions} />
           <p className="rounded-md bg-muted p-3 text-xs text-muted-foreground">
             Este ejercicio es de la biblioteca global de la plataforma y solo lo edita el superadmin. Si necesitas otra versión (otro video o
             nombre), crea un ejercicio propio.
@@ -227,6 +233,7 @@ export function ExerciseFormDialog({
               </Select>
             </div>
           </div>
+          {exercise && <ExerciseBaseField exerciseId={exercise.id} value={exercise.baseName ?? null} options={baseOptions} />}
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={unilateral} onCheckedChange={(v) => setUnilateral(v === true)} /> Unilateral (se registra por lado)
           </label>

@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { MovementPattern } from "@/generated/prisma/enums";
 import { PageHeader } from "@/components/app-nav";
 import { requireCoach } from "@/lib/auth";
+import { getExerciseBaseMap } from "@/lib/exercise-bases";
 import { prisma } from "@/lib/prisma";
 import { LibraryTable } from "./library-table";
 
@@ -70,6 +71,10 @@ export default async function LibraryPage({ searchParams }: PageProps<"/coach/bi
     }),
   ]);
 
+  const [baseOf, bases] = await Promise.all([
+    getExerciseBaseMap(coach.orgId, exercises.map((e) => e.id)),
+    prisma.exerciseBase.findMany({ where: { orgId: coach.orgId }, orderBy: { name: "asc" }, select: { name: true } }),
+  ]);
   const own = counts.filter((c) => c.source !== "exercises-dataset").reduce((s, c) => s + c._count, 0);
   const dataset = counts.find((c) => c.source === "exercises-dataset")?._count ?? 0;
 
@@ -80,7 +85,8 @@ export default async function LibraryPage({ searchParams }: PageProps<"/coach/bi
         description={`${own} ejercicios de la planilla y propios, y ${dataset} del catálogo base. Toca un ejercicio para ver su video${coach.isSuperadmin ? " o editarlo" : ""}.`}
       />
       <LibraryTable
-        exercises={exercises.map(({ orgId, ...e }) => ({ ...e, isGlobal: orgId === null }))}
+        exercises={exercises.map(({ orgId, ...e }) => ({ ...e, isGlobal: orgId === null, baseName: baseOf.get(e.id)?.name ?? null }))}
+        baseOptions={bases.map((b) => b.name)}
         total={total}
         page={page}
         pageSize={PAGE_SIZE}

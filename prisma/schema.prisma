@@ -77,10 +77,11 @@ model Organization {
   emaIssuers         String[] @default([])
   createdAt          DateTime @default(now())
 
-  users      User[]
-  exercises  Exercise[]
-  blockTypes BlockType[]
-  programs   Program[]
+  users         User[]
+  exercises     Exercise[]
+  exerciseBases ExerciseBase[]
+  blockTypes    BlockType[]
+  programs      Program[]
 }
 
 model User {
@@ -143,12 +144,40 @@ model Exercise {
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
-  org           Organization?  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  org           Organization?        @relation(fields: [orgId], references: [id], onDelete: Cascade)
   prescriptions Prescription[]
+  baseLinks     ExerciseBaseMember[]
 
   @@unique([source, sourceId])
   @@index([orgId, archived])
   @@index([priority, name])
+}
+
+// Ejercicio base de cada centro (ej. "Sentadilla"): agrupa variantes con distinto nombre (tempo, pausa,
+// mancuernas...) para verlas juntas en el progreso, sin depender del texto. Un ejercicio tiene a lo
+// más un ejercicio base por centro; vale también para los de la biblioteca global.
+model ExerciseBase {
+  id        String   @id @default(cuid())
+  orgId     String
+  name      String
+  createdAt DateTime @default(now())
+
+  org     Organization         @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  members ExerciseBaseMember[]
+
+  @@unique([orgId, name])
+}
+
+model ExerciseBaseMember {
+  orgId      String
+  exerciseId String
+  baseId     String
+
+  base     ExerciseBase @relation(fields: [baseId], references: [id], onDelete: Cascade)
+  exercise Exercise     @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@id([orgId, exerciseId])
+  @@index([baseId])
 }
 
 model BlockType {

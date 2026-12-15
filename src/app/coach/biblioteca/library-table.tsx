@@ -23,6 +23,7 @@ export function LibraryTable({
   pageSize,
   blockTypes,
   canEditGlobal,
+  baseOptions,
 }: {
   exercises: EditableExercise[];
   total: number;
@@ -30,6 +31,7 @@ export function LibraryTable({
   pageSize: number;
   blockTypes: { key: string; name: string }[];
   canEditGlobal: boolean;
+  baseOptions: string[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -126,6 +128,7 @@ export function LibraryTable({
                     {ex.name}
                   </div>
                   {ex.nameEn && ex.nameEn !== ex.name && <div className="text-xs text-muted-foreground">{ex.nameEn}</div>}
+                  {ex.baseName && <div className="text-xs text-muted-foreground">Base: {ex.baseName}</div>}
                 </TableCell>
                 <TableCell className="hidden md:table-cell">{PATTERN_LABELS[ex.pattern]}</TableCell>
                 <TableCell className="hidden lg:table-cell">{LOAD_TYPE_LABELS[ex.loadType]}</TableCell>
@@ -168,6 +171,7 @@ export function LibraryTable({
           open={!!editing}
           onOpenChange={(v) => !v && setEditing(null)}
           readOnly={editing.isGlobal && !canEditGlobal}
+          baseOptions={baseOptions}
         />
       )}
       {creating && <ExerciseFormDialog blockTypes={blockTypes} open={creating} onOpenChange={setCreating} />}

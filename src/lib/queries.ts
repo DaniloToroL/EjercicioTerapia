@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { addDaysISO, mondayOf, toISODate, todayISO } from "@/lib/dates";
 import { bodyWeightAt, getBodyWeightHistory } from "@/lib/body-weight";
+import { getExerciseBaseMap } from "@/lib/exercise-bases";
 import { estimate1RM, evaluateWellness, liftsBodyWeight, parseThresholds, sessionLoad, setVolume } from "@/lib/metrics";
 import { prisma } from "@/lib/prisma";
 import { computeSchedule } from "@/lib/schedule";
@@ -274,6 +275,33 @@ export async function getProgress(athleteId: string, orgId: string) {
     })
     .sort((a, b) => b.sessions - a.sessions);
 
+  // Ejercicio base del centro: junta variantes (tempo, pausa, mancuernas...) en un mismo grupo.
+  // Sin ejercicio base, cada ejercicio es su propio grupo.
+  const baseOf = await getExerciseBaseMap(orgId, exercises.map((e) => e.id));
+  const groupMap = new Map<string, { key: string; name: string; isBase: boolean; variants: typeof exercises }>();
+  for (const e of exercises) {
+    const base = baseOf.get(e.id);
+    const key = base ? `base:${base.id}` : e.id;
+    const g = groupMap.get(key) ?? { key, name: base?.name ?? e.name, isBase: !!base, variants: [] };
+    g.variants.push(e);
+    groupMap.set(key, g);
+  }
+  const groups = [...groupMap.values()].map((g) => {
+    const best = g.variants.reduce<(typeof exercises)[number] | null>((m, v) => ((v.best1RM ?? 0) > (m?.best1RM ?? 0) ? v : m), null);
+    return {
+      key: g.key,
+      name: g.name,
+      isBase: g.isBase,
+      variants: g.variants.map((v) => ({ id: v.id, name: v.name })),
+      best1RM: best?.best1RM ?? null,
+      bestVariant: g.variants.length > 1 ? (best?.name ?? null) : null,
+      bestKg: g.variants.reduce((m, v) => Math.max(m, v.bestKg ?? 0), 0) || null,
+      bestRelative: g.variants.reduce((m, v) => Math.max(m, v.bestRelative ?? 0), 0) || null,
+      withBodyWeight: g.variants.some((v) => v.withBodyWeight),
+      sessions: new Set(g.variants.flatMap((v) => v.points.map((p) => p.date))).size,
+    };
+  });
+
   const weeks = [...byWeek.values()].sort((a, b) => a.week.localeCompare(b.week));
   const blockNames = new Set<string>();
   byWeekBlock.forEach((m) => m.forEach((_, k) => blockNames.add(k)));
@@ -286,6 +314,7 @@ export async function getProgress(athleteId: string, orgId: string) {
 
   return {
     exercises,
+    groups,
     weeks,
     weeklyBlocks,
     blockNames: [...blockNames],

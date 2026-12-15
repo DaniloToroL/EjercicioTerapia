@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { ActionResult } from "@/actions/auth";
 import { LoadType, MovementPattern, VideoProvider } from "@/generated/prisma/enums";
 import { requireCoach } from "@/lib/auth";
+import { setExerciseBase } from "@/lib/exercise-bases";
 import { prisma } from "@/lib/prisma";
 import { detectVideoProvider } from "@/lib/video";
 
@@ -67,6 +68,21 @@ export async function archiveExercise(id: string, archived: boolean): Promise<Ac
   const coach = await requireCoach();
   if (!(await editableExercise(id, coach))) return { ok: false, error: "Ejercicio no encontrado" };
   await prisma.exercise.update({ where: { id }, data: { archived } });
+  revalidatePath("/coach/biblioteca");
+  return { ok: true };
+}
+
+/**
+ * Ejercicio base del ejercicio en el centro (ej. "Sentadilla" para "Sentadilla 3\" bajada"): agrupa variantes
+ * en el progreso. Vale también para ejercicios de la biblioteca global, porque la agrupación es del centro.
+ */
+export async function assignExerciseBase(exerciseId: string, name: string | null): Promise<ActionResult> {
+  const coach = await requireCoach();
+  const clean = name?.trim().replace(/\s+/g, " ") || null;
+  if (clean && clean.length > 80) return { ok: false, error: "Nombre muy largo" };
+  const ex = await prisma.exercise.findFirst({ where: { id: exerciseId, OR: [{ orgId: coach.orgId }, { orgId: null }] }, select: { id: true } });
+  if (!ex) return { ok: false, error: "Ejercicio no encontrado" };
+  await setExerciseBase(coach.orgId, [exerciseId], clean);
   revalidatePath("/coach/biblioteca");
   return { ok: true };
 }
