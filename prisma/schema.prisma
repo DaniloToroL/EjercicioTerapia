@@ -112,6 +112,7 @@ model User {
   programs        Program[]         @relation("ProgramAthlete")
   workouts        WorkoutLog[]
   checkins        WellnessCheckin[]
+  bodyWeights     BodyWeightEntry[]
   oauthCodes      OAuthCode[]
   oauthTokens     OAuthToken[]
 
@@ -345,6 +346,20 @@ model WellnessCheckin {
 
   @@unique([athleteId, sessionId])
   @@index([athleteId, date])
+}
+
+// Historial de peso corporal. User.bodyWeightKg guarda el último; para cada entrenamiento
+// se usa el peso vigente en su fecha (lastre + peso corporal en ejercicios con peso corporal).
+model BodyWeightEntry {
+  id        String   @id @default(cuid())
+  athleteId String
+  date      DateTime @db.Date
+  kg        Float
+  createdAt DateTime @default(now())
+
+  athlete User @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+
+  @@unique([athleteId, date])
 }
 
 // ---------- OAuth del servidor MCP (/api/mcp) ----------

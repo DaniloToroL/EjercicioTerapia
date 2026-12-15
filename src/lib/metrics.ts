@@ -16,6 +16,14 @@ export function estimate1RM(kg: number | null | undefined, reps: number | null |
   return Math.round(kg * (1 + (reps + rir) / 30) * 10) / 10;
 }
 
+// Patrones con peso corporal donde no se levanta el cuerpo entero (core, movilidad, saltos...).
+const NOT_BODY_LIFT = new Set(["CORE", "MOBILITY", "PLYOMETRIC", "CONDITIONING", "LOCOMOTION", "CARRY", "ISOLATION"]);
+
+/** Si en el 1RM estimado de este ejercicio se suma el peso corporal al lastre (dominadas, fondos, pistol...). */
+export function liftsBodyWeight(loadType: LoadType, pattern: string) {
+  return loadType === "BODYWEIGHT" && !NOT_BODY_LIFT.has(pattern);
+}
+
 export type SetVolume = { tonnage: number; reps: number; seconds: number; contacts: number };
 
 export function emptyVolume(): SetVolume {

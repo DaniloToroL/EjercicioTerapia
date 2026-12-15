@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes } from "crypto";
 import { z } from "zod";
 import { deleteAthlete, regenerateAccessLink, regenerateInvite, setAccessMode, setAthleteActive, updateAthlete } from "@/actions/athletes";
+import { deleteBodyWeight, getBodyWeightHistory, recordBodyWeight } from "@/lib/body-weight";
 import { toISODate, todayISO } from "@/lib/dates";
 import { evaluateWellness } from "@/lib/metrics";
 import { baseUrl } from "@/lib/oauth";
@@ -141,6 +142,7 @@ export function registerAthleteTools({ server, user, orgId, run, athlete }: Ctx)
             notes: notas ?? null,
           },
         });
+        if (pesoKg) await recordBodyWeight(a.id, pesoKg);
         return {
           id: a.id,
           nombre: a.name,
@@ -178,6 +180,35 @@ export function registerAthleteTools({ server, user, orgId, run, athlete }: Ctx)
           }),
         );
         return { atletaId, guardado: true };
+      }),
+  );
+
+  server.registerTool(
+    "registrar_peso",
+    {
+      title: "Registrar peso corporal",
+      description:
+        "Agrega o corrige el peso corporal del atleta en una fecha (por defecto hoy) o lo borra con borrar=true. Cada entrenamiento usa el peso vigente en su fecha: en ejercicios con peso corporal (dominadas, fondos...) el 1RM estimado es peso corporal + lastre, y el progreso muestra la fuerza relativa (1RM / peso corporal). Para cargar un historial, una llamada por fecha.",
+      inputSchema: {
+        atletaId: z.string(),
+        pesoKg: z.number().min(20).max(400).optional().describe("Requerido salvo al borrar"),
+        fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("AAAA-MM-DD, por defecto hoy"),
+        borrar: z.boolean().optional(),
+      },
+      annotations: { idempotentHint: true },
+    },
+    ({ atletaId, pesoKg, fecha, borrar }) =>
+      run(async () => {
+        await athlete(atletaId);
+        const date = fecha ?? todayISO();
+        if (borrar) await deleteBodyWeight(atletaId, date);
+        else {
+          if (pesoKg == null) throw new ToolError("Indica pesoKg.");
+          if (date > todayISO()) throw new ToolError("La fecha no puede ser futura.");
+          await recordBodyWeight(atletaId, Math.round(pesoKg * 10) / 10, date);
+        }
+        const historial = await getBodyWeightHistory(atletaId);
+        return { atletaId, pesoActual: historial.at(-1)?.kg ?? null, historial: historial.slice(-12).map((h) => ({ fecha: h.date, kg: h.kg })) };
       }),
   );
 

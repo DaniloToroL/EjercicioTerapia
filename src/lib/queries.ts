@@ -1,7 +1,8 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { addDaysISO, mondayOf, toISODate, todayISO } from "@/lib/dates";
-import { estimate1RM, evaluateWellness, parseThresholds, sessionLoad, setVolume } from "@/lib/metrics";
+import { bodyWeightAt, getBodyWeightHistory } from "@/lib/body-weight";
+import { estimate1RM, evaluateWellness, liftsBodyWeight, parseThresholds, sessionLoad, setVolume } from "@/lib/metrics";
 import { prisma } from "@/lib/prisma";
 import { computeSchedule } from "@/lib/schedule";
 
@@ -197,13 +198,19 @@ export async function getProgress(athleteId: string, orgId: string) {
       },
     },
   });
-  const checkins = await prisma.wellnessCheckin.findMany({ where: { athleteId }, orderBy: { date: "asc" } });
+  const [checkins, bodyWeights, athlete] = await Promise.all([
+    prisma.wellnessCheckin.findMany({ where: { athleteId }, orderBy: { date: "asc" } }),
+    getBodyWeightHistory(athleteId),
+    prisma.user.findUnique({ where: { id: athleteId }, select: { bodyWeightKg: true } }),
+  ]);
+  const bwAt = bodyWeightAt(bodyWeights, athlete?.bodyWeightKg ?? null);
 
   type ExerciseAgg = {
     id: string;
     name: string;
     loadType: string;
-    points: Map<string, { date: string; e1rm: number | null; maxKg: number; tonnage: number; reps: number }>;
+    withBodyWeight: boolean;
+    points: Map<string, { date: string; e1rm: number | null; maxKg: number; tonnage: number; reps: number; bodyWeightKg: number | null }>;
   };
   const byExercise = new Map<string, ExerciseAgg>();
   const byWeek = new Map<string, { week: string; tonnage: number; reps: number; contacts: number; seconds: number; sessions: number; load: number }>();
@@ -226,12 +233,17 @@ export async function getProgress(athleteId: string, orgId: string) {
       wk.seconds += vol.seconds;
       blocks.set(s.prescription.block.title, (blocks.get(s.prescription.block.title) ?? 0) + vol.tonnage);
 
-      const agg = byExercise.get(ex.id) ?? { id: ex.id, name: ex.name, loadType: ex.loadType, points: new Map() };
-      const p = agg.points.get(date) ?? { date, e1rm: null, maxKg: 0, tonnage: 0, reps: 0 };
+      const bw = bwAt(date);
+      // En dominadas, fondos, sentadillas a una pierna, etc. se levanta el cuerpo más el lastre.
+      const addBody = bw != null && liftsBodyWeight(ex.loadType, ex.pattern);
+      const kg = addBody ? bw + (s.loadKg ?? 0) : s.loadKg;
+      const agg = byExercise.get(ex.id) ?? { id: ex.id, name: ex.name, loadType: ex.loadType, withBodyWeight: false, points: new Map() };
+      if (addBody) agg.withBodyWeight = true;
+      const p = agg.points.get(date) ?? { date, e1rm: null, maxKg: 0, tonnage: 0, reps: 0, bodyWeightKg: bw };
       // RPE del ejercicio (o el antiguo por serie). Aplicado a todas sus series, el máximo cae en la serie más exigente.
-      const e = estimate1RM(s.loadKg, s.reps, s.rpe ?? exerciseRpe.get(s.prescriptionId) ?? null);
+      const e = estimate1RM(kg, s.reps, s.rpe ?? exerciseRpe.get(s.prescriptionId) ?? null);
       if (e != null && (p.e1rm == null || e > p.e1rm)) p.e1rm = e;
-      p.maxKg = Math.max(p.maxKg, s.loadKg ?? 0);
+      p.maxKg = Math.max(p.maxKg, kg ?? 0);
       p.tonnage += vol.tonnage;
       p.reps += vol.reps;
       agg.points.set(date, p);
@@ -246,7 +258,19 @@ export async function getProgress(athleteId: string, orgId: string) {
       const points = [...e.points.values()].sort((a, b) => a.date.localeCompare(b.date));
       const best = points.reduce((m, p) => Math.max(m, p.e1rm ?? 0), 0);
       const bestKg = points.reduce((m, p) => Math.max(m, p.maxKg), 0);
-      return { id: e.id, name: e.name, loadType: e.loadType, points, best1RM: best || null, bestKg: bestKg || null, sessions: points.length };
+      // Fuerza relativa: 1RM estimado dividido por el peso corporal de ese día.
+      const bestRelative = points.reduce((m, p) => (p.e1rm && p.bodyWeightKg ? Math.max(m, p.e1rm / p.bodyWeightKg) : m), 0);
+      return {
+        id: e.id,
+        name: e.name,
+        loadType: e.loadType,
+        withBodyWeight: e.withBodyWeight,
+        points,
+        best1RM: best || null,
+        bestKg: bestKg || null,
+        bestRelative: bestRelative ? Math.round(bestRelative * 100) / 100 : null,
+        sessions: points.length,
+      };
     })
     .sort((a, b) => b.sessions - a.sessions);
 
@@ -278,6 +302,7 @@ export async function getProgress(athleteId: string, orgId: string) {
     })),
     thresholds,
     totalWorkouts: workouts.filter((w) => w.completedAt).length,
+    bodyWeight: { current: athlete?.bodyWeightKg ?? null, history: bodyWeights },
   };
 }
 

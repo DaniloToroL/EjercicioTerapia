@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/app-nav";
 import { AccessLinkCard } from "@/components/coach/access-link-card";
 import { AssignProgramDialog, NewProgramDialog } from "@/components/coach/program-dialogs";
+import { BodyWeightCard } from "@/components/body-weight-card";
 import { ProgressCharts } from "@/components/progress-charts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getAthleteOptions } from "@/lib/athletes";
 import { requireCoach } from "@/lib/auth";
 import { WELLNESS_LEVEL_STYLES } from "@/lib/constants";
-import { formatDateLong, formatDateShort, toISODate } from "@/lib/dates";
+import { formatDateLong, formatDateShort, toISODate, todayISO } from "@/lib/dates";
 import { getUpcomingLoadSuggestions } from "@/lib/load-suggestions";
 import { evaluateWellness, formatNumber, sessionLoad } from "@/lib/metrics";
 import { prisma } from "@/lib/prisma";
@@ -121,8 +122,9 @@ export default async function AthletePage({ params }: PageProps<"/coach/atletas/
           <TabsTrigger value="programs">Programas ({programs.length})</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="progress" className="pt-2">
+        <TabsContent value="progress" className="space-y-4 pt-2">
           <ProgressCharts data={progress} />
+          <BodyWeightCard athleteId={athlete.id} current={progress.bodyWeight.current} history={progress.bodyWeight.history} today={todayISO()} />
         </TabsContent>
 
         <TabsContent value="loads" className="space-y-3 pt-2">

@@ -36,6 +36,7 @@ El agente puede hacer lo mismo que el entrenador en la app.
 | `ver_atleta` | Ficha: datos, acceso, programas, última regeneración, último entrenamiento y próxima sesión |
 | `crear_atleta` | Agrega un atleta y devuelve su link (con email, para crear su contraseña; sin email, acceso directo) |
 | `editar_atleta` | Nombre, email, peso y notas |
+| `registrar_peso` | Peso corporal en una fecha (por defecto hoy), o lo borra. En ejercicios con peso corporal el 1RM estimado es peso corporal + lastre, y `ver_progreso` muestra la fuerza relativa |
 | `acceso_atleta` | Ver el link, cambiar a link abierto o con contraseña, generar un link nuevo o una invitación |
 | `activar_atleta` | Desactiva o reactiva el acceso, sin borrar datos |
 | `eliminar_atleta` | Borra al atleta y todos sus datos; pide su nombre como confirmación |

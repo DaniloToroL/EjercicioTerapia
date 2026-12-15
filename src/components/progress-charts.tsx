@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { WELLNESS_ITEMS } from "@/lib/constants";
 import { formatDateShort } from "@/lib/dates";
 import { formatNumber } from "@/lib/metrics";
@@ -30,12 +31,21 @@ export function ProgressCharts({ data }: { data: ProgressData }) {
     .filter((e) => e.points.some((p) => p.e1rm != null || p.maxKg > 0))
     .sort((a, b) => (b.best1RM ?? b.bestKg ?? 0) - (a.best1RM ?? a.bestKg ?? 0));
   const [exerciseId, setExerciseId] = useState(withLoad[0]?.id ?? "");
+  const [relative, setRelative] = useState(false);
   const exercise = withLoad.find((e) => e.id === exerciseId);
+  const canRelative = !!exercise?.bestRelative;
+  const showRelative = relative && canRelative;
 
   const e1rmConfig = {
-    e1rm: { label: "1RM estimado (kg)", color: "var(--chart-1)" },
-    maxKg: { label: "Carga máxima (kg)", color: "var(--chart-2)" },
+    e1rm: { label: showRelative ? "1RM estimado (x peso corporal)" : "1RM estimado (kg)", color: "var(--chart-1)" },
+    maxKg: { label: showRelative ? "Carga máxima (x peso corporal)" : "Carga máxima (kg)", color: "var(--chart-2)" },
   } satisfies ChartConfig;
+  const rel = (v: number | null, bw: number | null) => (v && bw ? Math.round((v / bw) * 100) / 100 : null);
+  const exerciseRows = (exercise?.points ?? []).map((p) => ({
+    label: formatDateShort(p.date),
+    e1rm: showRelative ? rel(p.e1rm, p.bodyWeightKg) : p.e1rm,
+    maxKg: showRelative ? rel(p.maxKg, p.bodyWeightKg) : p.maxKg,
+  }));
 
   const blockKeys = data.blockNames.map((name, i) => ({ key: `b${i}`, name }));
   const blockConfig = Object.fromEntries(blockKeys.map((b, i) => [b.key, { label: b.name, color: PALETTE[i % PALETTE.length] }])) satisfies ChartConfig;
@@ -60,7 +70,10 @@ export function ProgressCharts({ data }: { data: ProgressData }) {
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <CardTitle>Progreso por ejercicio</CardTitle>
-            <CardDescription>1RM estimado con Epley ajustado por RPE, y carga máxima por sesión.</CardDescription>
+            <CardDescription>
+              1RM estimado con Epley ajustado por RPE, y carga máxima por sesión.
+              {exercise?.withBodyWeight && " Incluye el peso corporal de cada fecha más el lastre."}
+            </CardDescription>
           </div>
           {withLoad.length > 0 && (
             <Select value={exerciseId} onValueChange={setExerciseId}>
@@ -80,11 +93,17 @@ export function ProgressCharts({ data }: { data: ProgressData }) {
         <CardContent>
           {exercise ? (
             <>
-              <div className="mb-3 flex flex-wrap gap-6 text-sm">
+              <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
                 <div>
                   <span className="text-muted-foreground">Mejor 1RM estimado </span>
                   <span className="font-semibold">{exercise.best1RM ? `${formatNumber(exercise.best1RM, 1)} kg` : "sin datos"}</span>
                 </div>
+                {exercise.bestRelative && (
+                  <div>
+                    <span className="text-muted-foreground">Relativo al peso corporal </span>
+                    <span className="font-semibold">{formatNumber(exercise.bestRelative, 2)}x</span>
+                  </div>
+                )}
                 <div>
                   <span className="text-muted-foreground">Carga máxima </span>
                   <span className="font-semibold">{exercise.bestKg ? `${formatNumber(exercise.bestKg, 1)} kg` : "sin datos"}</span>
@@ -93,9 +112,22 @@ export function ProgressCharts({ data }: { data: ProgressData }) {
                   <span className="text-muted-foreground">Sesiones </span>
                   <span className="font-semibold">{exercise.sessions}</span>
                 </div>
+                {canRelative && (
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    size="sm"
+                    value={showRelative ? "rel" : "kg"}
+                    onValueChange={(v) => v && setRelative(v === "rel")}
+                    className="ml-auto"
+                  >
+                    <ToggleGroupItem value="kg">kg</ToggleGroupItem>
+                    <ToggleGroupItem value="rel">x peso corporal</ToggleGroupItem>
+                  </ToggleGroup>
+                )}
               </div>
               <ChartContainer config={e1rmConfig} className="aspect-auto h-64 w-full">
-                <LineChart data={exercise.points.map((p) => ({ ...p, label: formatDateShort(p.date) }))} margin={{ left: 0, right: 12 }}>
+                <LineChart data={exerciseRows} margin={{ left: 0, right: 12 }}>
                   <CartesianGrid vertical={false} />
                   <XAxis dataKey="label" tickLine={false} axisLine={false} />
                   <YAxis tickLine={false} axisLine={false} width={40} domain={["auto", "auto"]} />

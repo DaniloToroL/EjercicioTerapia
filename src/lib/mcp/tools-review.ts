@@ -86,7 +86,7 @@ export function registerReviewTools({ server, user, orgId, run, athlete }: Ctx) 
     {
       title: "Ver progreso",
       description:
-        "Progreso del atleta: por ejercicio, 1RM estimado (con kg, reps y RPE) y kilos máximos por sesión; por semana, tonelaje, reps, contactos, sesiones y carga interna (RPE x minutos).",
+        "Progreso del atleta: por ejercicio, 1RM estimado (con kg, reps y RPE), relativo al peso corporal, y kilos máximos por sesión (en ejercicios con peso corporal, peso corporal + lastre); por semana, tonelaje, reps, contactos, sesiones y carga interna (RPE x minutos).",
       inputSchema: {
         atletaId: z.string(),
         ejercicioId: z.string().optional().describe("Solo este ejercicio, con todas sus sesiones"),
@@ -106,9 +106,12 @@ export function registerReviewTools({ server, user, orgId, run, athlete }: Ctx) 
             sesiones: e.sessions,
             mejor1RM: round(e.best1RM),
             mejorKg: e.bestKg,
+            mejorRelativo: e.bestRelative,
+            incluyePesoCorporal: e.withBodyWeight || null,
             historial: (ejercicioId ? e.points : e.points.slice(-4)).map((x) => ({
               fecha: x.date,
               e1RM: round(x.e1rm),
+              relativo: x.e1rm && x.bodyWeightKg ? round(x.e1rm / x.bodyWeightKg, 2) : null,
               maxKg: x.maxKg || null,
               tonelaje: Math.round(x.tonnage) || null,
               reps: x.reps || null,
@@ -116,6 +119,8 @@ export function registerReviewTools({ server, user, orgId, run, athlete }: Ctx) 
           }));
         return {
           entrenamientosCompletados: p.totalWorkouts,
+          pesoCorporal: p.bodyWeight.current,
+          historialPeso: p.bodyWeight.history.length ? p.bodyWeight.history.slice(-12).map((h) => ({ fecha: h.date, kg: h.kg })) : null,
           ejercicios: exercises,
           semanas: ejercicioId
             ? undefined

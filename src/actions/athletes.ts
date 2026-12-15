@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { ActionResult } from "@/actions/auth";
 import { AccessMode } from "@/generated/prisma/enums";
 import { requireCoach } from "@/lib/auth";
+import { recordBodyWeight } from "@/lib/body-weight";
 import { prisma } from "@/lib/prisma";
 
 const INVITE_DAYS = 14;
@@ -42,6 +43,7 @@ export async function createAthlete(input: z.input<typeof athleteSchema>): Promi
   const user = await prisma.user.create({
     data: { ...parsed.data, role: "ATHLETE", orgId: coach.orgId, coachId: coach.id, accessToken },
   });
+  if (parsed.data.bodyWeightKg) await recordBodyWeight(user.id, parsed.data.bodyWeightKg);
   revalidatePath("/coach");
   return { ok: true, data: { id: user.id, accessPath: accessPath(accessToken) } };
 }
@@ -59,6 +61,8 @@ export async function updateAthlete(id: string, input: z.input<typeof athleteSch
   }
   const { name, email, bodyWeightKg, notes } = parsed.data;
   await prisma.user.update({ where: { id }, data: { name, email, bodyWeightKg, notes } });
+  // Un peso nuevo queda en el historial con la fecha de hoy.
+  if (bodyWeightKg && bodyWeightKg !== athlete.bodyWeightKg) await recordBodyWeight(id, bodyWeightKg);
   revalidatePath(`/coach/atletas/${id}`);
   return { ok: true };
 }
