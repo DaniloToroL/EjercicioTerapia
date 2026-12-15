@@ -60,6 +60,20 @@ enum MesocycleGoal {
   CUSTOM
 }
 
+enum Sex {
+  MALE
+  FEMALE
+}
+
+// Comidas del día (Chile): desayuno, almuerzo, once, cena y colaciones.
+enum Meal {
+  BREAKFAST
+  LUNCH
+  ONCE
+  DINNER
+  SNACK
+}
+
 enum VideoProvider {
   NONE
   YOUTUBE
@@ -95,6 +109,10 @@ model User {
   accessMode    AccessMode @default(LOGIN)
   bodyWeightKg  Float?
   birthDate     DateTime?  @db.Date
+  heightCm      Float?
+  sex           Sex?
+  // Token del Atajo de iOS que envía los pasos (POST /api/salud/pasos). No da acceso a la cuenta.
+  healthToken   String?    @unique
   notes         String?
   active        Boolean    @default(true)
   // Administra toda la plataforma: todos los centros y la biblioteca global. Se suma a su rol en su centro.
@@ -114,6 +132,8 @@ model User {
   workouts        WorkoutLog[]
   checkins        WellnessCheckin[]
   bodyWeights     BodyWeightEntry[]
+  foodLogs        FoodLog[]
+  dailySteps      DailySteps[]
   oauthCodes      OAuthCode[]
   oauthTokens     OAuthToken[]
 
@@ -389,6 +409,41 @@ model BodyWeightEntry {
   athlete User @relation(fields: [athleteId], references: [id], onDelete: Cascade)
 
   @@unique([athleteId, date])
+}
+
+// Registro de comida: se guardan los valores por 100 g del alimento al momento de anotarlo,
+// para que el registro no cambie si la fuente (USDA, Open Food Facts) se corrige después.
+model FoodLog {
+  id         String   @id @default(cuid())
+  athleteId  String
+  date       DateTime @db.Date
+  meal       Meal
+  foodRef    String? // "usda:<fdcId>", "off:<código de barras>" o null si se ingresó a mano
+  name       String
+  brand      String?
+  grams      Float
+  kcal100    Float
+  protein100 Float?
+  carbs100   Float?
+  fat100     Float?
+  createdAt  DateTime @default(now())
+
+  athlete User @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+
+  @@index([athleteId, date])
+}
+
+// Pasos del día, desde el Atajo de iOS (Apple Salud) o ingresados a mano.
+model DailySteps {
+  athleteId String
+  date      DateTime @db.Date
+  steps     Int
+  source    String   @default("manual") // manual | atajo
+  updatedAt DateTime @updatedAt
+
+  athlete User @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+
+  @@id([athleteId, date])
 }
 
 // ---------- OAuth del servidor MCP (/api/mcp) ----------

@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/app-nav";
 import { AccessLinkCard } from "@/components/coach/access-link-card";
 import { AssignProgramDialog, NewProgramDialog } from "@/components/coach/program-dialogs";
 import { BodyWeightCard } from "@/components/body-weight-card";
+import { RecentDaysTable, TrendCard } from "@/components/fisico/energy-cards";
 import { ProgressCharts } from "@/components/progress-charts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import { requireCoach } from "@/lib/auth";
 import { WELLNESS_LEVEL_STYLES } from "@/lib/constants";
 import { formatDateLong, formatDateShort, toISODate, todayISO } from "@/lib/dates";
 import { getUpcomingLoadSuggestions } from "@/lib/load-suggestions";
+import { getProfile, getTrend, missingProfile } from "@/lib/fisico";
 import { evaluateWellness, formatNumber, sessionLoad } from "@/lib/metrics";
 import { prisma } from "@/lib/prisma";
 import { getProgress, getWellnessThresholds } from "@/lib/queries";
@@ -45,7 +47,7 @@ export default async function AthletePage({ params }: PageProps<"/coach/atletas/
   });
   if (!athlete) notFound();
 
-  const [programs, templates, athletes, progress, workouts, thresholds, upcoming] = await Promise.all([
+  const [programs, templates, athletes, progress, workouts, thresholds, upcoming, trend, physiqueProfile] = await Promise.all([
     prisma.program.findMany({
       where: { athleteId: id, isTemplate: false },
       orderBy: [{ active: "desc" }, { startDate: "desc" }],
@@ -82,7 +84,10 @@ export default async function AthletePage({ params }: PageProps<"/coach/atletas/
     }),
     getWellnessThresholds(coach.orgId),
     getUpcomingLoadSuggestions(id),
+    getTrend(id),
+    getProfile(id),
   ]);
+  const physiqueMissing = missingProfile(physiqueProfile, physiqueProfile.bodyWeightKg);
   const checkins = await prisma.wellnessCheckin.findMany({ where: { athleteId: id }, select: { sessionId: true, total: true } });
   const checkinBySession = new Map(checkins.map((c) => [c.sessionId, c.total]));
   const isSelf = athlete.id === coach.id;
@@ -117,6 +122,7 @@ export default async function AthletePage({ params }: PageProps<"/coach/atletas/
       <Tabs defaultValue="progress">
         <TabsList>
           <TabsTrigger value="progress">Progreso</TabsTrigger>
+          <TabsTrigger value="physique">Físico</TabsTrigger>
           <TabsTrigger value="loads">Cargas por RPE</TabsTrigger>
           <TabsTrigger value="sessions">Sesiones ({workouts.length})</TabsTrigger>
           <TabsTrigger value="programs">Programas ({programs.length})</TabsTrigger>
@@ -124,7 +130,27 @@ export default async function AthletePage({ params }: PageProps<"/coach/atletas/
 
         <TabsContent value="progress" className="space-y-4 pt-2">
           <ProgressCharts data={progress} />
-          <BodyWeightCard athleteId={athlete.id} current={progress.bodyWeight.current} history={progress.bodyWeight.history} today={todayISO()} />
+        </TabsContent>
+
+        <TabsContent value="physique" className="grid gap-4 pt-2 lg:grid-cols-2">
+          <div className="space-y-4">
+            <TrendCard trend={trend} />
+            {physiqueMissing.length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                Para estimar el gasto falta: {physiqueMissing.join(", ")}. El atleta lo completa en su pestaña Físico.
+              </p>
+            )}
+            <BodyWeightCard athleteId={athlete.id} current={progress.bodyWeight.current} history={progress.bodyWeight.history} today={todayISO()} />
+          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Últimos 14 días</CardTitle>
+              <CardDescription>Lo registra el atleta en su pestaña Físico. Gasto y balance son estimaciones.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <RecentDaysTable trend={trend} />
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="loads" className="space-y-3 pt-2">

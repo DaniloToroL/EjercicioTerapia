@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { addDaysISO, fromISODate, toISODate, todayISO } from "@/lib/dates";
+import { getFoodEntries, getProfile, getTrend, missingProfile } from "@/lib/fisico";
 import { getUpcomingLoadSuggestions } from "@/lib/load-suggestions";
 import { evaluateWellness } from "@/lib/metrics";
 import { prisma } from "@/lib/prisma";
@@ -77,6 +78,60 @@ export function registerReviewTools({ server, user, orgId, run, athlete }: Ctx) 
             alimentacion: c.nutrition,
             comentario: c.comment,
           })),
+        };
+      }),
+  );
+
+  server.registerTool(
+    "ver_fisico",
+    {
+      title: "Ver físico",
+      description:
+        "Comida, pasos y balance energético del atleta (lo registra en su pestaña Físico). Por día: kcal y macros consumidos, pasos, entrenamientos, gasto estimado (Mifflin-St Jeor + pasos + entrenamiento por MET + 10 % digestión, ajustado por su tendencia si hay datos) y balance. Tendencia de 4 semanas: kg/semana por regresión del peso, veredicto (déficit, sin cambio claro, superávit) y gasto real implícito (ingesta media − cambio de peso × 7700). Las cifras diarias son estimaciones; el veredicto sale del peso.",
+      inputSchema: {
+        atletaId: z.string(),
+        dias: z.number().int().min(1).max(28).optional().describe("Días recientes a detallar, por defecto 7"),
+        fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Además, el detalle de alimentos de este día"),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    ({ atletaId, dias, fecha }) =>
+      run(async () => {
+        await athlete(atletaId);
+        const [trend, profile] = await Promise.all([getTrend(atletaId), getProfile(atletaId)]);
+        const offset = trend.observedTdee != null && trend.formulaTdee != null ? trend.observedTdee - trend.formulaTdee : null;
+        const days = trend.days
+          .slice(-(dias ?? 7))
+          .reverse()
+          .map((d) => {
+            const gasto = d.expenditure ? d.expenditure.total + (offset ?? 0) : null;
+            return {
+              fecha: d.date,
+              consumido: d.intake.entries ? { kcal: d.intake.kcal, proteinaG: d.intake.protein, carbosG: d.intake.carbs, grasaG: d.intake.fat, registros: d.intake.entries } : null,
+              pasos: d.steps,
+              entrenamientos: d.workouts.length ? d.workouts.map((w) => ({ sesion: w.name, minutos: w.minutes, rpe: w.rpe, kcal: w.kcal })) : null,
+              pesoKg: d.weightKg,
+              gastoEstimado: d.expenditure ? { reposo: d.expenditure.bmr, pasos: d.expenditure.steps, entrenamiento: d.expenditure.training, digestion: d.expenditure.tef, ajustePorTendencia: offset, total: gasto } : null,
+              balance: gasto != null && d.intake.entries ? d.intake.kcal - gasto : null,
+            };
+          });
+        return {
+          faltaParaEstimarGasto: missingProfile(profile, profile.bodyWeightKg),
+          tendencia4Semanas: {
+            veredicto: trend.verdict,
+            kgPorSemana: trend.kgPerWeek,
+            porcentajePorSemana: trend.pctPerWeek,
+            pesajes: trend.weighIns,
+            diasConComida: `${trend.loggedDays} de ${trend.periodDays}`,
+            consumoMedio: trend.avgIntake,
+            gastoReal: trend.observedTdee,
+            gastoPorFormulas: trend.formulaTdee,
+            faltan: trend.reasons.length ? trend.reasons : null,
+          },
+          dias: days,
+          alimentos: fecha
+            ? (await getFoodEntries(atletaId, fecha)).map((f) => ({ comida: f.meal, nombre: f.name, marca: f.brand, gramos: f.grams, kcal: f.kcal, proteinaG: f.protein, carbosG: f.carbs, grasaG: f.fat }))
+            : undefined,
         };
       }),
   );

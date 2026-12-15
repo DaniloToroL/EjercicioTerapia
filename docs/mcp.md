@@ -49,6 +49,7 @@ El agente puede hacer lo mismo que el entrenador en la app.
 | `ver_registros` | Series, RPE, duración y comentarios registrados por el atleta |
 | `ver_regeneracion` | Check-ins de regeneración con el detalle de cada ítem y su nivel |
 | `ver_progreso` | 1RM estimado y kilos por ejercicio; tonelaje, reps y carga interna por semana |
+| `ver_fisico` | Comida, pasos y balance energético por día (estimado) y tendencia de 4 semanas: kg/semana, veredicto déficit/superávit y gasto real implícito |
 | `cargas_sugeridas` | Próximas sesiones con la carga que calcula la app por RPE |
 
 **Programas y rutinas**

@@ -21,6 +21,7 @@ async function target(athleteId: string | undefined) {
 
 function refresh(athleteId: string) {
   revalidatePath("/atleta/progreso");
+  revalidatePath("/atleta/fisico");
   revalidatePath(`/coach/atletas/${athleteId}`);
 }
 

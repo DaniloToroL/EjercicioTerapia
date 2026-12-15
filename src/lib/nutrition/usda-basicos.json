@@ -1,0 +1,2313 @@
+[
+ {
+  "id": "usda:171287",
+  "name": "Huevo entero",
+  "source": "Egg, whole, raw, fresh",
+  "kcal": 143,
+  "protein": 12.6,
+  "carbs": 0.7,
+  "fat": 9.5,
+  "portions": [
+   {
+    "label": "1 grande",
+    "g": 50.0
+   },
+   {
+    "label": "1 extra grande",
+    "g": 56.0
+   },
+   {
+    "label": "1 taza",
+    "g": 243.0
+   },
+   {
+    "label": "1 mediano",
+    "g": 44.0
+   }
+  ]
+ },
+ {
+  "id": "usda:173424",
+  "name": "Huevo duro",
+  "source": "Egg, whole, cooked, hard-boiled",
+  "kcal": 155,
+  "protein": 12.6,
+  "carbs": 1.1,
+  "fat": 10.6,
+  "portions": [
+   {
+    "label": "1 taza picada",
+    "g": 136.0
+   },
+   {
+    "label": "1 cucharada",
+    "g": 8.5
+   },
+   {
+    "label": "1 grande",
+    "g": 50.0
+   }
+  ]
+ },
+ {
+  "id": "usda:172183",
+  "name": "Clara de huevo",
+  "source": "Egg, white, raw, fresh",
+  "kcal": 52,
+  "protein": 10.9,
+  "carbs": 0.7,
+  "fat": 0.2,
+  "portions": [
+   {
+    "label": "1 grande",
+    "g": 33.0
+   },
+   {
+    "label": "1 taza",
+    "g": 243.0
+   }
+  ]
+ },
+ {
+  "id": "usda:172184",
+  "name": "Yema de huevo",
+  "source": "Egg, yolk, raw, fresh",
+  "kcal": 322,
+  "protein": 15.9,
+  "carbs": 3.6,
+  "fat": 26.5,
+  "portions": [
+   {
+    "label": "1 grande",
+    "g": 17.0
+   },
+   {
+    "label": "1 taza",
+    "g": 243.0
+   }
+  ]
+ },
+ {
+  "id": "usda:171077",
+  "name": "Pechuga de pollo cruda",
+  "source": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",
+  "kcal": 120,
+  "protein": 22.5,
+  "carbs": 0.0,
+  "fat": 2.6,
+  "portions": [
+   {
+    "label": "1 unidad",
+    "g": 272.0
+   }
+  ]
+ },
+ {
+  "id": "usda:171477",
+  "name": "Pechuga de pollo cocida",
+  "source": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+  "kcal": 165,
+  "protein": 31.0,
+  "carbs": 0.0,
+  "fat": 3.6,
+  "portions": [
+   {
+    "label": "1 taza picada",
+    "g": 140.0
+   }
+  ]
+ },
+ {
+  "id": "usda:173627",
+  "name": "Trutro de pollo deshuesado crudo",
+  "source": "Chicken, broilers or fryers, dark meat, thigh, meat only, raw",
+  "kcal": 121,
+  "protein": 19.7,
+  "carbs": 0.0,
+  "fat": 4.1,
+  "portions": []
+ },
+ {
+  "id": "usda:172388",
+  "name": "Trutro de pollo deshuesado cocido",
+  "source": "Chicken, broilers or fryers, thigh, meat only, cooked, roasted",
+  "kcal": 179,
+  "protein": 24.8,
+  "carbs": 0.0,
+  "fat": 8.2,
+  "portions": []
+ },
+ {
+  "id": "usda:171098",
+  "name": "Pechuga de pavo cruda",
+  "source": "Turkey, whole, breast, meat only, raw",
+  "kcal": 114,
+  "protein": 23.7,
+  "carbs": 0.1,
+  "fat": 1.5,
+  "portions": []
+ },
+ {
+  "id": "usda:171496",
+  "name": "Pechuga de pavo cocida",
+  "source": "Turkey, whole, breast, meat only, cooked, roasted",
+  "kcal": 147,
+  "protein": 30.1,
+  "carbs": 0.0,
+  "fat": 2.1,
+  "portions": []
+ },
+ {
+  "id": "usda:171790",
+  "name": "Carne molida 5% grasa cruda",
+  "source": "Beef, ground, 95% lean meat / 5% fat, raw",
+  "kcal": 137,
+  "protein": 21.4,
+  "carbs": 0.0,
+  "fat": 5.0,
+  "portions": []
+ },
+ {
+  "id": "usda:174028",
+  "name": "Carne molida 5% grasa cocida",
+  "source": "Beef, ground, 95% lean meat / 5% fat, crumbles, cooked, pan-browned",
+  "kcal": 193,
+  "protein": 29.2,
+  "carbs": 0.0,
+  "fat": 7.6,
+  "portions": []
+ },
+ {
+  "id": "usda:174030",
+  "name": "Carne molida 10% grasa cruda",
+  "source": "Beef, ground, 90% lean meat / 10% fat, raw",
+  "kcal": 176,
+  "protein": 20.0,
+  "carbs": 0.0,
+  "fat": 10.0,
+  "portions": []
+ },
+ {
+  "id": "usda:171794",
+  "name": "Carne molida 10% grasa cocida",
+  "source": "Beef, ground, 90% lean meat / 10% fat, crumbles, cooked, pan-browned",
+  "kcal": 230,
+  "protein": 28.4,
+  "carbs": 0.0,
+  "fat": 12.0,
+  "portions": []
+ },
+ {
+  "id": "usda:171796",
+  "name": "Carne molida 15% grasa cruda",
+  "source": "Beef, ground, 85% lean meat / 15% fat, raw (Includes foods for USDA's Food Distribution Program)",
+  "kcal": 215,
+  "protein": 18.6,
+  "carbs": 0.0,
+  "fat": 15.0,
+  "portions": []
+ },
+ {
+  "id": "usda:174036",
+  "name": "Carne molida 20% grasa cruda",
+  "source": "Beef, ground, 80% lean meat / 20% fat, raw",
+  "kcal": 254,
+  "protein": 17.2,
+  "carbs": 0.0,
+  "fat": 20.0,
+  "portions": []
+ },
+ {
+  "id": "usda:171799",
+  "name": "Carne molida 20% grasa cocida",
+  "source": "Beef, ground, 80% lean meat / 20% fat, crumbles, cooked, pan-browned",
+  "kcal": 272,
+  "protein": 27.0,
+  "carbs": 0.0,
+  "fat": 17.4,
+  "portions": []
+ },
+ {
+  "id": "usda:171767",
+  "name": "Filete de vacuno crudo",
+  "source": "Beef, loin, tenderloin steak, boneless, separable lean only, trimmed to 0\" fat, all grades, raw",
+  "kcal": 139,
+  "protein": 21.9,
+  "carbs": 0.0,
+  "fat": 5.7,
+  "portions": [
+   {
+    "label": "1 bistec",
+    "g": 170.0
+   }
+  ]
+ },
+ {
+  "id": "usda:170641",
+  "name": "Filete de vacuno a la plancha",
+  "source": "Beef, loin, tenderloin steak, boneless, separable lean only, trimmed to 0\" fat, all grades, cooked, grilled",
+  "kcal": 198,
+  "protein": 30.7,
+  "carbs": 0.0,
+  "fat": 8.3,
+  "portions": [
+   {
+    "label": "1 bistec",
+    "g": 119.0
+   }
+  ]
+ },
+ {
+  "id": "usda:168634",
+  "name": "Bistec de vacuno magro a la plancha",
+  "source": "Beef, top sirloin, steak, separable lean only, trimmed to 0\" fat, all grades, cooked, broiled",
+  "kcal": 183,
+  "protein": 30.6,
+  "carbs": 0.0,
+  "fat": 5.8,
+  "portions": [
+   {
+    "label": "1 unidad",
+    "g": 292.0
+   }
+  ]
+ },
+ {
+  "id": "usda:168249",
+  "name": "Lomo de cerdo crudo",
+  "source": "Pork, fresh, loin, tenderloin, separable lean only, raw",
+  "kcal": 109,
+  "protein": 20.9,
+  "carbs": 0.0,
+  "fat": 2.2,
+  "portions": []
+ },
+ {
+  "id": "usda:168250",
+  "name": "Lomo de cerdo asado",
+  "source": "Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted",
+  "kcal": 143,
+  "protein": 26.2,
+  "carbs": 0.0,
+  "fat": 3.5,
+  "portions": [
+   {
+    "label": "1 unidad",
+    "g": 333.0
+   }
+  ]
+ },
+ {
+  "id": "usda:173864",
+  "name": "Jamón",
+  "source": "Ham, sliced, regular (approximately 11% fat)",
+  "kcal": 164,
+  "protein": 16.6,
+  "carbs": 3.6,
+  "fat": 8.8,
+  "portions": [
+   {
+    "label": "1 rebanada",
+    "g": 28.0
+   }
+  ]
+ },
+ {
+  "id": "usda:173863",
+  "name": "Jamón 96% sin grasa",
+  "source": "Ham, sliced, pre-packaged, deli meat (96%fat free, water added)",
+  "kcal": 107,
+  "protein": 16.9,
+  "carbs": 0.7,
+  "fat": 4.0,
+  "portions": [
+   {
+    "label": "1 rebanada",
+    "g": 13.0
+   }
+  ]
+ },
+ {
+  "id": "usda:174614",
+  "name": "Vienesa (salchicha de vacuno)",
+  "source": "Frankfurter, beef, heated",
+  "kcal": 322,
+  "protein": 11.7,
+  "carbs": 2.7,
+  "fat": 29.4,
+  "portions": []
+ },
+ {
+  "id": "usda:167914",
+  "name": "Tocino cocido",
+  "source": "Pork, cured, bacon, cooked, baked",
+  "kcal": 548,
+  "protein": 35.7,
+  "carbs": 1.4,
+  "fat": 43.3,
+  "portions": [
+   {
+    "label": "1 rebanada",
+    "g": 8.1
+   }
+  ]
+ },
+ {
+  "id": "usda:175167",
+  "name": "Salmón crudo",
+  "source": "Fish, salmon, Atlantic, farmed, raw",
+  "kcal": 208,
+  "protein": 20.4,
+  "carbs": 0.0,
+  "fat": 13.4,
+  "portions": [
+   {
+    "label": "0,5 filete",
+    "g": 198.0
+   }
+  ]
+ },
+ {
+  "id": "usda:175168",
+  "name": "Salmón cocido",
+  "source": "Fish, salmon, Atlantic, farmed, cooked, dry heat",
+  "kcal": 206,
+  "protein": 22.1,
+  "carbs": 0.0,
+  "fat": 12.3,
+  "portions": [
+   {
+    "label": "0,5 filete",
+    "g": 178.0
+   }
+  ]
+ },
+ {
+  "id": "usda:173709",
+  "name": "Atún en agua (escurrido)",
+  "source": "Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)",
+  "kcal": 86,
+  "protein": 19.4,
+  "carbs": 0.0,
+  "fat": 1.0,
+  "portions": [
+   {
+    "label": "1 lata",
+    "g": 165.0
+   },
+   {
+    "label": "1 taza",
+    "g": 154.0
+   }
+  ]
+ },
+ {
+  "id": "usda:171955",
+  "name": "Pescado blanco crudo (bacalao)",
+  "source": "Fish, cod, Atlantic, raw",
+  "kcal": 82,
+  "protein": 17.8,
+  "carbs": 0.0,
+  "fat": 0.7,
+  "portions": [
+   {
+    "label": "1 filete",
+    "g": 231.0
+   }
+  ]
+ },
+ {
+  "id": "usda:171956",
+  "name": "Pescado blanco cocido (bacalao)",
+  "source": "Fish, cod, Atlantic, cooked, dry heat",
+  "kcal": 105,
+  "protein": 22.8,
+  "carbs": 0.0,
+  "fat": 0.9,
+  "portions": [
+   {
+    "label": "1 filete",
+    "g": 180.0
+   }
+  ]
+ },
+ {
+  "id": "usda:175176",
+  "name": "Tilapia cruda",
+  "source": "Fish, tilapia, raw",
+  "kcal": 96,
+  "protein": 20.1,
+  "carbs": 0.0,
+  "fat": 1.7,
+  "portions": [
+   {
+    "label": "1 filete",
+    "g": 116.0
+   }
+  ]
+ },
+ {
+  "id": "usda:175177",
+  "name": "Tilapia cocida",
+  "source": "Fish, tilapia, cooked, dry heat",
+  "kcal": 128,
+  "protein": 26.1,
+  "carbs": 0.0,
+  "fat": 2.6,
+  "portions": [
+   {
+    "label": "1 filete",
+    "g": 87.0
+   }
+  ]
+ },
+ {
+  "id": "usda:175179",
+  "name": "Camarones crudos",
+  "source": "Crustaceans, shrimp, raw",
+  "kcal": 85,
+  "protein": 20.1,
+  "carbs": 0.0,
+  "fat": 0.5,
+  "portions": []
+ },
+ {
+  "id": "usda:175180",
+  "name": "Camarones cocidos",
+  "source": "Crustaceans, shrimp, cooked",
+  "kcal": 99,
+  "protein": 24.0,
+  "carbs": 0.2,
+  "fat": 0.3,
+  "portions": []
+ },
+ {
+  "id": "usda:171265",
+  "name": "Leche entera",
+  "source": "Milk, whole, 3.25% milkfat, with added vitamin D",
+  "kcal": 61,
+  "protein": 3.1,
+  "carbs": 4.8,
+  "fat": 3.2,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 244.0
+   },
+   {
+    "label": "1 cucharada",
+    "g": 15.0
+   }
+  ]
+ },
+ {
+  "id": "usda:171267",
+  "name": "Leche semidescremada 2%",
+  "source": "Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D",
+  "kcal": 50,
+  "protein": 3.3,
+  "carbs": 4.8,
+  "fat": 2.0,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 244.0
+   }
+  ]
+ },
+ {
+  "id": "usda:171269",
+  "name": "Leche descremada",
+  "source": "Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)",
+  "kcal": 34,
+  "protein": 3.4,
+  "carbs": 5.0,
+  "fat": 0.1,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 245.0
+   }
+  ]
+ },
+ {
+  "id": "usda:171284",
+  "name": "Yogur natural entero",
+  "source": "Yogurt, plain, whole milk",
+  "kcal": 61,
+  "protein": 3.5,
+  "carbs": 4.7,
+  "fat": 3.2,
+  "portions": [
+   {
+    "label": "1 taza (240 ml)",
+    "g": 245.0
+   }
+  ]
+ },
+ {
+  "id": "usda:170894",
+  "name": "Yogur griego natural descremado",
+  "source": "Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)",
+  "kcal": 59,
+  "protein": 10.2,
+  "carbs": 3.6,
+  "fat": 0.4,
+  "portions": []
+ },
+ {
+  "id": "usda:172223",
+  "name": "Queso fresco",
+  "source": "Cheese, fresh, queso fresco",
+  "kcal": 299,
+  "protein": 18.1,
+  "carbs": 3.0,
+  "fat": 23.8,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 122.0
+   }
+  ]
+ },
+ {
+  "id": "usda:171241",
+  "name": "Queso gauda",
+  "source": "Cheese, gouda",
+  "kcal": 356,
+  "protein": 24.9,
+  "carbs": 2.2,
+  "fat": 27.4,
+  "portions": []
+ },
+ {
+  "id": "usda:170847",
+  "name": "Queso mozzarella semidescremado",
+  "source": "Cheese, mozzarella, part skim milk",
+  "kcal": 254,
+  "protein": 24.3,
+  "carbs": 2.8,
+  "fat": 15.9,
+  "portions": []
+ },
+ {
+  "id": "usda:173417",
+  "name": "Queso cottage 1%",
+  "source": "Cheese, cottage, lowfat, 1% milkfat",
+  "kcal": 72,
+  "protein": 12.4,
+  "carbs": 2.7,
+  "fat": 1.0,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 226.0
+   }
+  ]
+ },
+ {
+  "id": "usda:173418",
+  "name": "Queso crema",
+  "source": "Cheese, cream",
+  "kcal": 350,
+  "protein": 6.2,
+  "carbs": 5.5,
+  "fat": 34.4,
+  "portions": [
+   {
+    "label": "1 cucharada",
+    "g": 14.5
+   },
+   {
+    "label": "1 taza",
+    "g": 232.0
+   }
+  ]
+ },
+ {
+  "id": "usda:171247",
+  "name": "Queso parmesano rallado",
+  "source": "Cheese, parmesan, grated",
+  "kcal": 420,
+  "protein": 28.4,
+  "carbs": 13.9,
+  "fat": 27.8,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 100.0
+   },
+   {
+    "label": "1 cucharada",
+    "g": 5.0
+   }
+  ]
+ },
+ {
+  "id": "usda:173410",
+  "name": "Mantequilla",
+  "source": "Butter, salted",
+  "kcal": 717,
+  "protein": 0.8,
+  "carbs": 0.1,
+  "fat": 81.1,
+  "portions": [
+   {
+    "label": "1 cucharada",
+    "g": 14.2
+   },
+   {
+    "label": "1 taza",
+    "g": 227.0
+   }
+  ]
+ },
+ {
+  "id": "usda:170859",
+  "name": "Crema de leche",
+  "source": "Cream, fluid, heavy whipping",
+  "kcal": 340,
+  "protein": 2.8,
+  "carbs": 2.8,
+  "fat": 36.1,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 120.0
+   },
+   {
+    "label": "1 cucharada",
+    "g": 15.0
+   }
+  ]
+ },
+ {
+  "id": "usda:167575",
+  "name": "Helado de vainilla",
+  "source": "Ice creams, vanilla",
+  "kcal": 207,
+  "protein": 3.5,
+  "carbs": 23.6,
+  "fat": 11.0,
+  "portions": [
+   {
+    "label": "1 porción",
+    "g": 66.0
+   }
+  ]
+ },
+ {
+  "id": "usda:168877",
+  "name": "Arroz blanco crudo",
+  "source": "Rice, white, long-grain, regular, raw, enriched",
+  "kcal": 365,
+  "protein": 7.1,
+  "carbs": 80.0,
+  "fat": 0.7,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 185.0
+   }
+  ]
+ },
+ {
+  "id": "usda:168878",
+  "name": "Arroz blanco cocido",
+  "source": "Rice, white, long-grain, regular, enriched, cooked",
+  "kcal": 130,
+  "protein": 2.7,
+  "carbs": 28.2,
+  "fat": 0.3,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 158.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169703",
+  "name": "Arroz integral crudo",
+  "source": "Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)",
+  "kcal": 367,
+  "protein": 7.5,
+  "carbs": 76.2,
+  "fat": 3.2,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 185.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169704",
+  "name": "Arroz integral cocido",
+  "source": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",
+  "kcal": 123,
+  "protein": 2.7,
+  "carbs": 25.6,
+  "fat": 1.0,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 202.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169736",
+  "name": "Fideos crudos",
+  "source": "Pasta, dry, enriched",
+  "kcal": 371,
+  "protein": 13.0,
+  "carbs": 74.7,
+  "fat": 1.5,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 91.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169737",
+  "name": "Fideos cocidos",
+  "source": "Pasta, cooked, enriched, without added salt",
+  "kcal": 158,
+  "protein": 5.8,
+  "carbs": 30.9,
+  "fat": 0.9,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 124.0
+   }
+  ]
+ },
+ {
+  "id": "usda:168914",
+  "name": "Fideos de arroz cocidos",
+  "source": "Rice noodles, cooked",
+  "kcal": 108,
+  "protein": 1.8,
+  "carbs": 24.0,
+  "fat": 0.2,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 176.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169700",
+  "name": "Cuscús cocido",
+  "source": "Couscous, cooked",
+  "kcal": 112,
+  "protein": 3.8,
+  "carbs": 23.2,
+  "fat": 0.2,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 157.0
+   }
+  ]
+ },
+ {
+  "id": "usda:168874",
+  "name": "Quinoa cruda",
+  "source": "Quinoa, uncooked",
+  "kcal": 368,
+  "protein": 14.1,
+  "carbs": 64.2,
+  "fat": 6.1,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 170.0
+   }
+  ]
+ },
+ {
+  "id": "usda:168917",
+  "name": "Quinoa cocida",
+  "source": "Quinoa, cooked",
+  "kcal": 120,
+  "protein": 4.4,
+  "carbs": 21.3,
+  "fat": 1.9,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 185.0
+   }
+  ]
+ },
+ {
+  "id": "usda:173904",
+  "name": "Avena",
+  "source": "Cereals, oats, regular and quick, not fortified, dry",
+  "kcal": 379,
+  "protein": 13.2,
+  "carbs": 67.7,
+  "fat": 6.5,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 81.0
+   },
+   {
+    "label": "0,33 taza",
+    "g": 27.0
+   }
+  ]
+ },
+ {
+  "id": "usda:173905",
+  "name": "Avena cocida con agua",
+  "source": "Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt",
+  "kcal": 71,
+  "protein": 2.5,
+  "carbs": 12.0,
+  "fat": 1.5,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 234.0
+   },
+   {
+    "label": "1 cucharada",
+    "g": 14.6
+   },
+   {
+    "label": "0,75 taza",
+    "g": 175.0
+   }
+  ]
+ },
+ {
+  "id": "usda:171646",
+  "name": "Granola casera",
+  "source": "Cereals ready-to-eat, granola, homemade",
+  "kcal": 489,
+  "protein": 13.7,
+  "carbs": 53.9,
+  "fat": 24.3,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 122.0
+   }
+  ]
+ },
+ {
+  "id": "usda:174924",
+  "name": "Pan blanco de molde",
+  "source": "Bread, white, commercially prepared (includes soft bread crumbs)",
+  "kcal": 266,
+  "protein": 8.8,
+  "carbs": 49.4,
+  "fat": 3.3,
+  "portions": [
+   {
+    "label": "1 rebanada",
+    "g": 29.0
+   },
+   {
+    "label": "1 taza",
+    "g": 45.0
+   },
+   {
+    "label": "1 taza en cubos",
+    "g": 35.0
+   }
+  ]
+ },
+ {
+  "id": "usda:172688",
+  "name": "Pan integral de molde",
+  "source": "Bread, whole-wheat, commercially prepared",
+  "kcal": 252,
+  "protein": 12.4,
+  "carbs": 42.7,
+  "fat": 3.5,
+  "portions": [
+   {
+    "label": "1 rebanada",
+    "g": 32.0
+   }
+  ]
+ },
+ {
+  "id": "usda:174915",
+  "name": "Pan pita",
+  "source": "Bread, pita, white, enriched",
+  "kcal": 275,
+  "protein": 9.1,
+  "carbs": 55.7,
+  "fat": 1.2,
+  "portions": [
+   {
+    "label": "1 unidad",
+    "g": 60.0
+   }
+  ]
+ },
+ {
+  "id": "usda:175037",
+  "name": "Tortilla de harina",
+  "source": "Tortillas, ready-to-bake or -fry, flour, refrigerated",
+  "kcal": 306,
+  "protein": 8.2,
+  "carbs": 49.4,
+  "fat": 8.0,
+  "portions": [
+   {
+    "label": "1 unidad",
+    "g": 48.0
+   }
+  ]
+ },
+ {
+  "id": "usda:174987",
+  "name": "Croissant",
+  "source": "Croissants, butter",
+  "kcal": 406,
+  "protein": 8.2,
+  "carbs": 45.8,
+  "fat": 21.0,
+  "portions": [
+   {
+    "label": "1 unidad",
+    "g": 28.0
+   }
+  ]
+ },
+ {
+  "id": "usda:170440",
+  "name": "Papa cocida",
+  "source": "Potatoes, boiled, cooked without skin, flesh, without salt",
+  "kcal": 86,
+  "protein": 1.7,
+  "carbs": 20.0,
+  "fat": 0.1,
+  "portions": [
+   {
+    "label": "0,5 taza",
+    "g": 78.0
+   },
+   {
+    "label": "1 grande",
+    "g": 300.0
+   },
+   {
+    "label": "1 mediano",
+    "g": 167.0
+   },
+   {
+    "label": "1 chico",
+    "g": 125.0
+   }
+  ]
+ },
+ {
+  "id": "usda:170698",
+  "name": "Papas fritas",
+  "source": "Fast foods, potato, french fried in vegetable oil",
+  "kcal": 312,
+  "protein": 3.4,
+  "carbs": 41.4,
+  "fat": 14.7,
+  "portions": [
+   {
+    "label": "1 porción",
+    "g": 71.0
+   }
+  ]
+ },
+ {
+  "id": "usda:168483",
+  "name": "Camote asado",
+  "source": "Sweet potato, cooked, baked in skin, flesh, without salt",
+  "kcal": 90,
+  "protein": 2.0,
+  "carbs": 20.7,
+  "fat": 0.1,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 200.0
+   },
+   {
+    "label": "1 grande",
+    "g": 180.0
+   },
+   {
+    "label": "1 mediano",
+    "g": 114.0
+   },
+   {
+    "label": "1 chico",
+    "g": 60.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169214",
+  "name": "Choclo en lata (escurrido)",
+  "source": "Corn, sweet, yellow, canned, whole kernel, drained solids",
+  "kcal": 67,
+  "protein": 2.3,
+  "carbs": 14.3,
+  "fat": 1.2,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 164.0
+   },
+   {
+    "label": "1 lata",
+    "g": 211.0
+   }
+  ]
+ },
+ {
+  "id": "usda:170017",
+  "name": "Arvejas cocidas",
+  "source": "Peas, green, frozen, cooked, boiled, drained, without salt",
+  "kcal": 78,
+  "protein": 5.2,
+  "carbs": 14.3,
+  "fat": 0.3,
+  "portions": [
+   {
+    "label": "0,5 taza",
+    "g": 80.0
+   }
+  ]
+ },
+ {
+  "id": "usda:173735",
+  "name": "Porotos negros cocidos",
+  "source": "Beans, black, mature seeds, cooked, boiled, without salt",
+  "kcal": 132,
+  "protein": 8.9,
+  "carbs": 23.7,
+  "fat": 0.5,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 172.0
+   }
+  ]
+ },
+ {
+  "id": "usda:173740",
+  "name": "Porotos rojos cocidos",
+  "source": "Beans, kidney, all types, mature seeds, cooked, boiled, without salt",
+  "kcal": 127,
+  "protein": 8.7,
+  "carbs": 22.8,
+  "fat": 0.5,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 177.0
+   },
+   {
+    "label": "1 cucharada",
+    "g": 11.0
+   }
+  ]
+ },
+ {
+  "id": "usda:172421",
+  "name": "Lentejas cocidas",
+  "source": "Lentils, mature seeds, cooked, boiled, without salt",
+  "kcal": 116,
+  "protein": 9.0,
+  "carbs": 20.1,
+  "fat": 0.4,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 198.0
+   },
+   {
+    "label": "1 cucharada",
+    "g": 12.3
+   }
+  ]
+ },
+ {
+  "id": "usda:173757",
+  "name": "Garbanzos cocidos",
+  "source": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+  "kcal": 164,
+  "protein": 8.9,
+  "carbs": 27.4,
+  "fat": 2.6,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 164.0
+   }
+  ]
+ },
+ {
+  "id": "usda:174289",
+  "name": "Hummus",
+  "source": "Hummus, commercial",
+  "kcal": 237,
+  "protein": 7.8,
+  "carbs": 15.0,
+  "fat": 17.8,
+  "portions": [
+   {
+    "label": "1 cucharada",
+    "g": 15.0
+   },
+   {
+    "label": "1 taza",
+    "g": 246.0
+   }
+  ]
+ },
+ {
+  "id": "usda:172475",
+  "name": "Tofu firme",
+  "source": "Tofu, raw, firm, prepared with calcium sulfate",
+  "kcal": 144,
+  "protein": 17.3,
+  "carbs": 2.8,
+  "fat": 8.7,
+  "portions": [
+   {
+    "label": "0,5 taza",
+    "g": 126.0
+   }
+  ]
+ },
+ {
+  "id": "usda:170457",
+  "name": "Tomate",
+  "source": "Tomatoes, red, ripe, raw, year round average",
+  "kcal": 18,
+  "protein": 0.9,
+  "carbs": 3.9,
+  "fat": 0.2,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 149.0
+   },
+   {
+    "label": "1 taza picada",
+    "g": 180.0
+   },
+   {
+    "label": "1 grande",
+    "g": 182.0
+   },
+   {
+    "label": "1 mediano",
+    "g": 123.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169248",
+  "name": "Lechuga",
+  "source": "Lettuce, iceberg (includes crisphead types), raw",
+  "kcal": 14,
+  "protein": 0.9,
+  "carbs": 3.0,
+  "fat": 0.1,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 72.0
+   },
+   {
+    "label": "1 taza picada",
+    "g": 57.0
+   }
+  ]
+ },
+ {
+  "id": "usda:170393",
+  "name": "Zanahoria",
+  "source": "Carrots, raw",
+  "kcal": 41,
+  "protein": 0.9,
+  "carbs": 9.6,
+  "fat": 0.2,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 128.0
+   },
+   {
+    "label": "1 grande",
+    "g": 72.0
+   },
+   {
+    "label": "1 mediano",
+    "g": 61.0
+   },
+   {
+    "label": "1 chico",
+    "g": 50.0
+   }
+  ]
+ },
+ {
+  "id": "usda:170379",
+  "name": "Brócoli crudo",
+  "source": "Broccoli, raw",
+  "kcal": 34,
+  "protein": 2.8,
+  "carbs": 6.6,
+  "fat": 0.4,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 91.0
+   },
+   {
+    "label": "0,5 taza picada",
+    "g": 44.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169967",
+  "name": "Brócoli cocido",
+  "source": "Broccoli, cooked, boiled, drained, without salt",
+  "kcal": 35,
+  "protein": 2.4,
+  "carbs": 7.2,
+  "fat": 0.4,
+  "portions": [
+   {
+    "label": "0,5 taza picada",
+    "g": 78.0
+   }
+  ]
+ },
+ {
+  "id": "usda:170000",
+  "name": "Cebolla",
+  "source": "Onions, raw",
+  "kcal": 40,
+  "protein": 1.1,
+  "carbs": 9.3,
+  "fat": 0.1,
+  "portions": [
+   {
+    "label": "1 taza picada",
+    "g": 160.0
+   },
+   {
+    "label": "1 taza en rodajas",
+    "g": 115.0
+   },
+   {
+    "label": "1 cucharada",
+    "g": 10.0
+   },
+   {
+    "label": "1 grande",
+    "g": 150.0
+   }
+  ]
+ },
+ {
+  "id": "usda:168462",
+  "name": "Espinaca",
+  "source": "Spinach, raw",
+  "kcal": 23,
+  "protein": 2.9,
+  "carbs": 3.6,
+  "fat": 0.4,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 30.0
+   }
+  ]
+ },
+ {
+  "id": "usda:168409",
+  "name": "Pepino",
+  "source": "Cucumber, with peel, raw",
+  "kcal": 15,
+  "protein": 0.7,
+  "carbs": 3.6,
+  "fat": 0.1,
+  "portions": [
+   {
+    "label": "0,5 taza en rodajas",
+    "g": 52.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169291",
+  "name": "Zapallo italiano",
+  "source": "Squash, summer, zucchini, includes skin, raw",
+  "kcal": 17,
+  "protein": 1.2,
+  "carbs": 3.1,
+  "fat": 0.3,
+  "portions": [
+   {
+    "label": "1 taza picada",
+    "g": 124.0
+   },
+   {
+    "label": "1 taza en rodajas",
+    "g": 113.0
+   },
+   {
+    "label": "1 grande",
+    "g": 323.0
+   },
+   {
+    "label": "1 mediano",
+    "g": 196.0
+   }
+  ]
+ },
+ {
+  "id": "usda:170108",
+  "name": "Pimentón rojo",
+  "source": "Peppers, sweet, red, raw",
+  "kcal": 26,
+  "protein": 1.0,
+  "carbs": 6.0,
+  "fat": 0.3,
+  "portions": [
+   {
+    "label": "1 taza picada",
+    "g": 149.0
+   },
+   {
+    "label": "1 taza en rodajas",
+    "g": 92.0
+   },
+   {
+    "label": "1 cucharada",
+    "g": 9.3
+   },
+   {
+    "label": "1 grande",
+    "g": 164.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169251",
+  "name": "Champiñones",
+  "source": "Mushrooms, white, raw",
+  "kcal": 22,
+  "protein": 3.1,
+  "carbs": 3.3,
+  "fat": 0.3,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 70.0
+   },
+   {
+    "label": "1 grande",
+    "g": 23.0
+   },
+   {
+    "label": "1 mediano",
+    "g": 18.0
+   },
+   {
+    "label": "1 rebanada",
+    "g": 6.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169975",
+  "name": "Repollo",
+  "source": "Cabbage, raw",
+  "kcal": 25,
+  "protein": 1.3,
+  "carbs": 5.8,
+  "fat": 0.1,
+  "portions": [
+   {
+    "label": "1 taza picada",
+    "g": 89.0
+   },
+   {
+    "label": "1 taza rallada",
+    "g": 70.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169986",
+  "name": "Coliflor",
+  "source": "Cauliflower, raw",
+  "kcal": 25,
+  "protein": 1.9,
+  "carbs": 5.0,
+  "fat": 0.3,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 107.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169961",
+  "name": "Porotos verdes",
+  "source": "Beans, snap, green, raw",
+  "kcal": 31,
+  "protein": 1.8,
+  "carbs": 7.0,
+  "fat": 0.2,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 100.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169145",
+  "name": "Betarraga",
+  "source": "Beets, raw",
+  "kcal": 43,
+  "protein": 1.6,
+  "carbs": 9.6,
+  "fat": 0.2,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 136.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169988",
+  "name": "Apio",
+  "source": "Celery, raw",
+  "kcal": 14,
+  "protein": 0.7,
+  "carbs": 3.0,
+  "fat": 0.2,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 101.0
+   },
+   {
+    "label": "1 cucharada",
+    "g": 7.5
+   }
+  ]
+ },
+ {
+  "id": "usda:168448",
+  "name": "Zapallo",
+  "source": "Pumpkin, raw",
+  "kcal": 26,
+  "protein": 1.0,
+  "carbs": 6.5,
+  "fat": 0.1,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 116.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169094",
+  "name": "Aceitunas",
+  "source": "Olives, ripe, canned (small-extra large)",
+  "kcal": 116,
+  "protein": 0.8,
+  "carbs": 6.0,
+  "fat": 10.9,
+  "portions": [
+   {
+    "label": "1 cucharada",
+    "g": 8.4
+   },
+   {
+    "label": "1 grande",
+    "g": 4.4
+   },
+   {
+    "label": "1 chico",
+    "g": 3.2
+   }
+  ]
+ },
+ {
+  "id": "usda:173944",
+  "name": "Plátano",
+  "source": "Bananas, raw",
+  "kcal": 89,
+  "protein": 1.1,
+  "carbs": 22.8,
+  "fat": 0.3,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 225.0
+   },
+   {
+    "label": "1 taza en rodajas",
+    "g": 150.0
+   },
+   {
+    "label": "1 chico",
+    "g": 101.0
+   },
+   {
+    "label": "1 mediano",
+    "g": 118.0
+   }
+  ]
+ },
+ {
+  "id": "usda:171688",
+  "name": "Manzana",
+  "source": "Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",
+  "kcal": 52,
+  "protein": 0.3,
+  "carbs": 13.8,
+  "fat": 0.2,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 125.0
+   },
+   {
+    "label": "1 taza en rodajas",
+    "g": 109.0
+   },
+   {
+    "label": "1 grande",
+    "g": 223.0
+   },
+   {
+    "label": "1 mediano",
+    "g": 182.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169118",
+  "name": "Pera",
+  "source": "Pears, raw",
+  "kcal": 57,
+  "protein": 0.4,
+  "carbs": 15.2,
+  "fat": 0.1,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 140.0
+   },
+   {
+    "label": "1 taza en cubos",
+    "g": 161.0
+   },
+   {
+    "label": "1 chico",
+    "g": 148.0
+   },
+   {
+    "label": "1 mediano",
+    "g": 178.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169097",
+  "name": "Naranja",
+  "source": "Oranges, raw, all commercial varieties",
+  "kcal": 47,
+  "protein": 0.9,
+  "carbs": 11.8,
+  "fat": 0.1,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 180.0
+   },
+   {
+    "label": "1 grande",
+    "g": 184.0
+   },
+   {
+    "label": "1 chico",
+    "g": 96.0
+   },
+   {
+    "label": "1 unidad",
+    "g": 131.0
+   }
+  ]
+ },
+ {
+  "id": "usda:167762",
+  "name": "Frutillas",
+  "source": "Strawberries, raw",
+  "kcal": 32,
+  "protein": 0.7,
+  "carbs": 7.7,
+  "fat": 0.3,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 152.0
+   },
+   {
+    "label": "1 taza en rodajas",
+    "g": 166.0
+   },
+   {
+    "label": "1 extra grande",
+    "g": 27.0
+   },
+   {
+    "label": "1 grande",
+    "g": 18.0
+   }
+  ]
+ },
+ {
+  "id": "usda:174683",
+  "name": "Uvas",
+  "source": "Grapes, red or green (European type, such as Thompson seedless), raw",
+  "kcal": 69,
+  "protein": 0.7,
+  "carbs": 18.1,
+  "fat": 0.2,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 151.0
+   }
+  ]
+ },
+ {
+  "id": "usda:168153",
+  "name": "Kiwi",
+  "source": "Kiwifruit, green, raw",
+  "kcal": 61,
+  "protein": 1.1,
+  "carbs": 14.7,
+  "fat": 0.5,
+  "portions": [
+   {
+    "label": "1 taza en rodajas",
+    "g": 180.0
+   },
+   {
+    "label": "1 unidad",
+    "g": 69.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169124",
+  "name": "Piña",
+  "source": "Pineapple, raw, all varieties",
+  "kcal": 50,
+  "protein": 0.5,
+  "carbs": 13.1,
+  "fat": 0.1,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 165.0
+   },
+   {
+    "label": "1 unidad",
+    "g": 905.0
+   },
+   {
+    "label": "1 rebanada",
+    "g": 166.0
+   }
+  ]
+ },
+ {
+  "id": "usda:167765",
+  "name": "Sandía",
+  "source": "Watermelon, raw",
+  "kcal": 30,
+  "protein": 0.6,
+  "carbs": 7.5,
+  "fat": 0.1,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 154.0
+   },
+   {
+    "label": "1 taza en cubos",
+    "g": 152.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169910",
+  "name": "Mango",
+  "source": "Mangos, raw",
+  "kcal": 60,
+  "protein": 0.8,
+  "carbs": 15.0,
+  "fat": 0.4,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 165.0
+   },
+   {
+    "label": "1 unidad",
+    "g": 336.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169928",
+  "name": "Durazno",
+  "source": "Peaches, yellow, raw",
+  "kcal": 39,
+  "protein": 0.9,
+  "carbs": 9.5,
+  "fat": 0.2,
+  "portions": [
+   {
+    "label": "1 taza en rodajas",
+    "g": 154.0
+   },
+   {
+    "label": "1 chico",
+    "g": 130.0
+   },
+   {
+    "label": "1 mediano",
+    "g": 150.0
+   },
+   {
+    "label": "1 grande",
+    "g": 175.0
+   }
+  ]
+ },
+ {
+  "id": "usda:171711",
+  "name": "Arándanos",
+  "source": "Blueberries, raw",
+  "kcal": 57,
+  "protein": 0.7,
+  "carbs": 14.5,
+  "fat": 0.3,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 148.0
+   }
+  ]
+ },
+ {
+  "id": "usda:171719",
+  "name": "Cerezas",
+  "source": "Cherries, sweet, raw",
+  "kcal": 63,
+  "protein": 1.1,
+  "carbs": 16.0,
+  "fat": 0.2,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 138.0
+   }
+  ]
+ },
+ {
+  "id": "usda:168191",
+  "name": "Dátiles",
+  "source": "Dates, medjool",
+  "kcal": 277,
+  "protein": 1.8,
+  "carbs": 75.0,
+  "fat": 0.1,
+  "portions": [
+   {
+    "label": "1 unidad",
+    "g": 24.0
+   }
+  ]
+ },
+ {
+  "id": "usda:171705",
+  "name": "Palta",
+  "source": "Avocados, raw, all commercial varieties",
+  "kcal": 160,
+  "protein": 2.0,
+  "carbs": 8.5,
+  "fat": 14.7,
+  "portions": [
+   {
+    "label": "1 taza en cubos",
+    "g": 150.0
+   },
+   {
+    "label": "1 taza",
+    "g": 230.0
+   },
+   {
+    "label": "1 taza en rodajas",
+    "g": 146.0
+   }
+  ]
+ },
+ {
+  "id": "usda:171413",
+  "name": "Aceite de oliva",
+  "source": "Oil, olive, salad or cooking",
+  "kcal": 884,
+  "protein": 0.0,
+  "carbs": 0.0,
+  "fat": 100.0,
+  "portions": [
+   {
+    "label": "1 cucharada",
+    "g": 13.5
+   },
+   {
+    "label": "1 taza",
+    "g": 216.0
+   },
+   {
+    "label": "1 cucharadita",
+    "g": 4.5
+   }
+  ]
+ },
+ {
+  "id": "usda:172336",
+  "name": "Aceite de canola",
+  "source": "Oil, canola",
+  "kcal": 884,
+  "protein": 0.0,
+  "carbs": 0.0,
+  "fat": 100.0,
+  "portions": [
+   {
+    "label": "1 cucharada",
+    "g": 14.0
+   },
+   {
+    "label": "1 taza",
+    "g": 218.0
+   },
+   {
+    "label": "1 cucharadita",
+    "g": 4.5
+   }
+  ]
+ },
+ {
+  "id": "usda:171017",
+  "name": "Aceite de maravilla",
+  "source": "Oil, sunflower, linoleic (less than 60%)",
+  "kcal": 884,
+  "protein": 0.0,
+  "carbs": 0.0,
+  "fat": 100.0,
+  "portions": [
+   {
+    "label": "1 cucharada",
+    "g": 13.6
+   },
+   {
+    "label": "1 taza",
+    "g": 218.0
+   },
+   {
+    "label": "1 cucharadita",
+    "g": 4.5
+   }
+  ]
+ },
+ {
+  "id": "usda:171009",
+  "name": "Mayonesa",
+  "source": "Salad dressing, mayonnaise, regular",
+  "kcal": 680,
+  "protein": 1.0,
+  "carbs": 0.6,
+  "fat": 74.8,
+  "portions": [
+   {
+    "label": "1 cucharada",
+    "g": 13.8
+   },
+   {
+    "label": "1 taza",
+    "g": 220.0
+   }
+  ]
+ },
+ {
+  "id": "usda:168556",
+  "name": "Ketchup",
+  "source": "Catsup",
+  "kcal": 101,
+  "protein": 1.0,
+  "carbs": 27.4,
+  "fat": 0.1,
+  "portions": [
+   {
+    "label": "1 cucharada",
+    "g": 17.0
+   },
+   {
+    "label": "1 taza",
+    "g": 240.0
+   }
+  ]
+ },
+ {
+  "id": "usda:173806",
+  "name": "Maní tostado sin sal",
+  "source": "Peanuts, all types, dry-roasted, without salt",
+  "kcal": 587,
+  "protein": 24.4,
+  "carbs": 21.3,
+  "fat": 49.7,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 146.0
+   }
+  ]
+ },
+ {
+  "id": "usda:172470",
+  "name": "Mantequilla de maní",
+  "source": "Peanut butter, smooth style, without salt",
+  "kcal": 598,
+  "protein": 22.2,
+  "carbs": 22.3,
+  "fat": 51.4,
+  "portions": [
+   {
+    "label": "2 cucharada",
+    "g": 32.0
+   },
+   {
+    "label": "1 taza",
+    "g": 258.0
+   }
+  ]
+ },
+ {
+  "id": "usda:170567",
+  "name": "Almendras",
+  "source": "Nuts, almonds",
+  "kcal": 579,
+  "protein": 21.1,
+  "carbs": 21.6,
+  "fat": 49.9,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 143.0
+   },
+   {
+    "label": "1 taza en rodajas",
+    "g": 92.0
+   }
+  ]
+ },
+ {
+  "id": "usda:170187",
+  "name": "Nueces",
+  "source": "Nuts, walnuts, english",
+  "kcal": 654,
+  "protein": 15.2,
+  "carbs": 13.7,
+  "fat": 65.2,
+  "portions": [
+   {
+    "label": "1 taza picada",
+    "g": 117.0
+   },
+   {
+    "label": "1 taza",
+    "g": 80.0
+   }
+  ]
+ },
+ {
+  "id": "usda:170162",
+  "name": "Castañas de cajú",
+  "source": "Nuts, cashew nuts, raw",
+  "kcal": 553,
+  "protein": 18.2,
+  "carbs": 30.2,
+  "fat": 43.9,
+  "portions": []
+ },
+ {
+  "id": "usda:170554",
+  "name": "Semillas de chía",
+  "source": "Seeds, chia seeds, dried",
+  "kcal": 486,
+  "protein": 16.5,
+  "carbs": 42.1,
+  "fat": 30.7,
+  "portions": []
+ },
+ {
+  "id": "usda:169414",
+  "name": "Linaza",
+  "source": "Seeds, flaxseed",
+  "kcal": 534,
+  "protein": 18.3,
+  "carbs": 28.9,
+  "fat": 42.2,
+  "portions": [
+   {
+    "label": "1 cucharada",
+    "g": 10.3
+   },
+   {
+    "label": "1 taza",
+    "g": 168.0
+   },
+   {
+    "label": "1 cucharadita",
+    "g": 3.4
+   }
+  ]
+ },
+ {
+  "id": "usda:170562",
+  "name": "Semillas de maravilla",
+  "source": "Seeds, sunflower seed kernels, dried",
+  "kcal": 584,
+  "protein": 20.8,
+  "carbs": 20.0,
+  "fat": 51.5,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 46.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169655",
+  "name": "Azúcar",
+  "source": "Sugars, granulated",
+  "kcal": 387,
+  "protein": 0.0,
+  "carbs": 100.0,
+  "fat": 0.0,
+  "portions": [
+   {
+    "label": "1 porción",
+    "g": 2.8
+   },
+   {
+    "label": "1 cucharadita",
+    "g": 4.2
+   },
+   {
+    "label": "1 taza",
+    "g": 200.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169640",
+  "name": "Miel",
+  "source": "Honey",
+  "kcal": 304,
+  "protein": 0.3,
+  "carbs": 82.4,
+  "fat": 0.0,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 339.0
+   },
+   {
+    "label": "1 cucharada",
+    "g": 21.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169641",
+  "name": "Mermelada",
+  "source": "Jams and preserves",
+  "kcal": 278,
+  "protein": 0.4,
+  "carbs": 68.9,
+  "fat": 0.1,
+  "portions": [
+   {
+    "label": "1 cucharada",
+    "g": 20.0
+   }
+  ]
+ },
+ {
+  "id": "usda:170273",
+  "name": "Chocolate amargo 70-85%",
+  "source": "Chocolate, dark, 70-85% cacao solids",
+  "kcal": 598,
+  "protein": 7.8,
+  "carbs": 45.9,
+  "fat": 42.6,
+  "portions": [
+   {
+    "label": "1 barra",
+    "g": 101.0
+   }
+  ]
+ },
+ {
+  "id": "usda:172716",
+  "name": "Galletas con chips de chocolate",
+  "source": "Cookies, chocolate chip, commercially prepared, regular, higher fat, enriched",
+  "kcal": 492,
+  "protein": 5.1,
+  "carbs": 65.4,
+  "fat": 24.7,
+  "portions": []
+ },
+ {
+  "id": "usda:173180",
+  "name": "Proteína en polvo (whey)",
+  "source": "Beverages, Protein powder whey based",
+  "kcal": 352,
+  "protein": 78.1,
+  "carbs": 6.2,
+  "fat": 1.6,
+  "portions": [
+   {
+    "label": "0,33 taza",
+    "g": 32.0
+   }
+  ]
+ },
+ {
+  "id": "usda:169098",
+  "name": "Jugo de naranja natural",
+  "source": "Orange juice, raw (Includes foods for USDA's Food Distribution Program)",
+  "kcal": 45,
+  "protein": 0.7,
+  "carbs": 10.4,
+  "fat": 0.2,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 248.0
+   },
+   {
+    "label": "1 unidad",
+    "g": 86.0
+   }
+  ]
+ },
+ {
+  "id": "usda:174852",
+  "name": "Bebida cola",
+  "source": "Beverages, carbonated, cola, regular",
+  "kcal": 42,
+  "protein": 0.0,
+  "carbs": 10.4,
+  "fat": 0.2,
+  "portions": [
+   {
+    "label": "1 lata",
+    "g": 370.0
+   }
+  ]
+ },
+ {
+  "id": "usda:168746",
+  "name": "Cerveza",
+  "source": "Alcoholic beverage, beer, regular, all",
+  "kcal": 43,
+  "protein": 0.5,
+  "carbs": 3.5,
+  "fat": 0.0,
+  "portions": [
+   {
+    "label": "1 lata",
+    "g": 356.0
+   }
+  ]
+ },
+ {
+  "id": "usda:173190",
+  "name": "Vino tinto",
+  "source": "Alcoholic beverage, wine, table, red",
+  "kcal": 85,
+  "protein": 0.1,
+  "carbs": 2.6,
+  "fat": 0.0,
+  "portions": [
+   {
+    "label": "1 porción",
+    "g": 147.0
+   }
+  ]
+ },
+ {
+  "id": "usda:167747",
+  "name": "Jugo de limón",
+  "source": "Lemon juice, raw",
+  "kcal": 22,
+  "protein": 0.3,
+  "carbs": 6.9,
+  "fat": 0.2,
+  "portions": [
+   {
+    "label": "1 taza",
+    "g": 244.0
+   }
+  ]
+ },
+ {
+  "id": "usda:170317",
+  "name": "Pizza de queso",
+  "source": "Pizza, cheese topping, regular crust, frozen, cooked",
+  "kcal": 268,
+  "protein": 10.4,
+  "carbs": 29.0,
+  "fat": 12.3,
+  "portions": [
+   {
+    "label": "1 porción",
+    "g": 81.0
+   }
+  ]
+ }
+]

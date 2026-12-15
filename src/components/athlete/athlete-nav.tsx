@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, CloudOff, Home, LineChart, LogOut, MonitorSmartphone } from "lucide-react";
+import { Activity, CalendarDays, CloudOff, Home, LineChart, LogOut, MonitorSmartphone } from "lucide-react";
 import { signOut } from "next-auth/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -13,6 +13,7 @@ const TABS = [
   { href: "/atleta", label: "Hoy", icon: Home, exact: true },
   { href: "/atleta/calendario", label: "Calendario", icon: CalendarDays },
   { href: "/atleta/progreso", label: "Progreso", icon: LineChart },
+  { href: "/atleta/fisico", label: "Físico", icon: Activity },
 ];
 
 /** Indicador de series pendientes de sincronizar y reintento automático al volver la red. */
@@ -67,7 +68,7 @@ export function AthleteTabs() {
   const pathname = usePathname();
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-      <div className="mx-auto grid max-w-lg grid-cols-3">
+      <div className="mx-auto grid max-w-lg grid-cols-4">
         {TABS.map((t) => {
           const active = t.exact ? pathname === t.href : pathname.startsWith(t.href);
           return (

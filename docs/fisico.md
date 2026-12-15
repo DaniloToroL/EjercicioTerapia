@@ -1,0 +1,46 @@
+# Físico: comida, pasos y balance energético
+
+La pestaña **Físico** del atleta registra lo que come, sus pasos y su peso, y estima si está en déficit.
+El entrenador lo ve en la pestaña Físico de la ficha del atleta y por MCP con `ver_fisico`.
+
+## Qué es dato y qué es estimación
+
+| Pieza | Método | Error conocido |
+|---|---|---|
+| Consumo | Gramos × valores por 100 g del alimento | El autorregistro subestima ~15 % en promedio; más en quien está a dieta |
+| Gasto en reposo | Mifflin-St Jeor (peso, estatura, edad, sexo) | Dentro de ±10 % solo en el 43–82 % de las personas según la muestra |
+| Pasos | Costo neto de caminar del ACSM: 0,5 kcal/kg/km; paso ≈ 0,415 × estatura | Depende del conteo del teléfono y del largo de paso real |
+| Entrenamiento | Compendio de Actividades Físicas 2024: fuerza 3,5 MET (moderado) o 6 MET (RPE de la sesión ≥ 7), neto (MET − 1) × kg × horas | El MET es un promedio poblacional |
+| Digestión | 10 % de lo consumido | Varía con la proteína de la dieta |
+
+Por eso el **balance diario es una referencia**. El veredicto viene de la **tendencia del peso**:
+
+1. Regresión lineal del peso de las últimas 4 semanas (mínimo 3 pesajes en 10 días o más). Si la pendiente no supera 2 errores estándar o es menor a 0,1 kg/semana: "sin cambio claro".
+2. Con 14 días o más de comida registrada (70 % de los días), el gasto real implícito es `consumo medio − pendiente × 7700 kcal/kg`.
+3. La diferencia entre ese gasto real y el de las fórmulas se suma al gasto diario como "ajuste por tu tendencia". Absorbe tanto el error de las fórmulas como el subregistro de comida, así el balance diario queda coherente con lo que hace el peso.
+
+7700 kcal/kg es la regla clásica; en las primeras semanas de un cambio de dieta parte del peso es agua y glucógeno, por eso la tendencia se mira en semanas, no días.
+
+## Fuentes de alimentos
+
+- **Básicos**: 136 alimentos de USDA FoodData Central (SR Legacy, dominio público / CC0), traducidos, en `src/lib/nutrition/usda-basicos.json`.
+- **Productos de marca**: Open Food Facts (ODbL), búsqueda en `search.openfoodfacts.org` y producto por código de barras. Son datos cargados por usuarios: si las calorías no calzan con 4·P + 4·C + 9·G por más de 35 %, se marca "revisar" y se pueden corregir los valores.
+- Cada registro guarda los valores por 100 g del momento, para que no cambie si la fuente se corrige.
+
+El escáner de cámara usa `BarcodeDetector`, que Safari de iPhone no trae: ahí se escribe el número del código.
+
+## Pasos desde el iPhone
+
+Apple Salud no tiene API web. Un Atajo de iOS lee los pasos y hace `POST /api/salud/pasos` con `Authorization: Bearer <token>` y `{ "pasos": 1234 }` (opcional `"fecha": "AAAA-MM-DD"`, hasta 30 días atrás). El token se genera en la tarjeta Pasos y solo sirve para enviar pasos.
+Con el iPhone bloqueado iOS no deja leer Salud, por eso la automatización debe correr a una hora en que se usa el teléfono.
+La suma de muestras de Atajos puede contar doble con iPhone + Apple Watch: se compara con la app Salud y, si es el caso, se filtra por fuente.
+En Android no hay ruta web (Health Connect solo es accesible desde apps nativas): los pasos se ingresan a mano.
+
+## Referencias
+
+- Mifflin MD et al. A new predictive equation for resting energy expenditure in healthy individuals. Am J Clin Nutr 1990.
+- Frankenfield D et al. Comparison of predictive equations for resting metabolic rate in healthy nonobese and obese adults: a systematic review. J Am Diet Assoc 2005.
+- ACSM's Guidelines for Exercise Testing and Prescription: ecuaciones metabólicas de marcha.
+- Herrmann SD et al. 2024 Adult Compendium of Physical Activities. J Sport Health Sci 2024.
+- Hall KD. What is the required energy deficit per unit weight loss? Int J Obes 2008.
+- Ravelli MN, Schoeller DA. Traditional self-reported dietary instruments are prone to inaccuracies and new approaches are needed. Front Nutr 2020.
