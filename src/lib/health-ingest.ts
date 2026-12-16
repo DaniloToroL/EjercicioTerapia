@@ -37,6 +37,13 @@ export function parseWeight(raw: number | string, unit?: string): { kg: number }
   if (/^(lb|libra|pound)/.test(u)) kg = value * 0.45359237;
   else if (/^st/.test(u)) kg = value * 6.35029318;
   else if (/^(g|gr|gramo)/.test(u) || (!u && value >= 20000 && value <= 400000)) kg = value / 1000;
+  else if (!u && Number.isInteger(value) && value > 400) {
+    // Coma decimal perdida: con el iPhone en inglés y región Chile, Atajos lee "78,6" como 786
+    // (o "78,59999999999999" como 78599999999999999). Se repone la coma tras 2 o 3 dígitos si solo una opción es un peso posible.
+    const digits = String(value);
+    const options = /^\d+$/.test(digits) ? [2, 3].map((n) => Number(`${digits.slice(0, n)}.${digits.slice(n)}`)).filter((v) => v >= 20 && v <= 400) : [];
+    if (options.length === 1) kg = options[0];
+  }
   kg = Math.round(kg * 10) / 10;
   if (!Number.isFinite(kg) || kg < 20 || kg > 400) {
     return { error: `Peso fuera de rango: llegó ${JSON.stringify(raw)}${unit ? ` con unidad ${JSON.stringify(unit)}` : ""}. Envía el Valor de la muestra de peso, en kg.` };
