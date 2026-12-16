@@ -100,7 +100,7 @@ export function ProgressCharts({ data }: { data: ProgressData }) {
           {wellnessRows.length ? (
             <>
               <ChartContainer config={wellnessConfig} className="aspect-auto h-56 w-full">
-                <LineChart data={wellnessRows} margin={{ left: 0, right: 12 }}>
+                <LineChart data={wellnessRows} margin={{ left: 0, right: 12, top: 12, bottom: 4 }}>
                   {bands.map((b) => (
                     <ReferenceArea key={b.level} y1={b.y1} y2={b.y2} fill={LEVEL_FILL[b.level]} fillOpacity={0.12} strokeOpacity={0} />
                   ))}

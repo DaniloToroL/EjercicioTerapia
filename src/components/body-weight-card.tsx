@@ -76,7 +76,7 @@ export function BodyWeightCard({ athleteId, current, history, today }: { athlete
 
         {history.length >= 2 && (
           <ChartContainer config={config} className="aspect-auto h-32 w-full">
-            <LineChart data={history.map((h) => ({ ...h, label: formatDateShort(h.date) }))} margin={{ left: 0, right: 12, top: 4 }}>
+            <LineChart data={history.map((h) => ({ ...h, label: formatDateShort(h.date) }))} margin={{ left: 0, right: 12, top: 12, bottom: 4 }}>
               <XAxis dataKey="label" tickLine={false} axisLine={false} />
               <YAxis tickLine={false} axisLine={false} width={36} domain={["dataMin - 1", "dataMax + 1"]} />
               <ChartTooltip content={<ChartTooltipContent />} />

@@ -123,7 +123,7 @@ export function ExerciseProgressCard({ data }: { data: ProgressData }) {
               )}
             </div>
             <ChartContainer config={config} className="aspect-auto h-64 w-full">
-              <LineChart data={rows} margin={{ left: 0, right: 12 }}>
+              <LineChart data={rows} margin={{ left: 0, right: 12, top: 12, bottom: 4 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="label" tickLine={false} axisLine={false} />
                 <YAxis tickLine={false} axisLine={false} width={40} domain={["auto", "auto"]} />
