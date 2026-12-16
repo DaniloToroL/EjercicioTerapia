@@ -6,6 +6,8 @@ import { AccessLinkCard } from "@/components/coach/access-link-card";
 import { AssignProgramDialog, NewProgramDialog } from "@/components/coach/program-dialogs";
 import { BodyWeightCard } from "@/components/body-weight-card";
 import { RecentDaysTable, TrendCard } from "@/components/fisico/energy-cards";
+import { GoalWeekTable } from "@/components/fisico/goal-display";
+import { GoalsDialog } from "@/components/fisico/goals";
 import { ProgressCharts } from "@/components/progress-charts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +20,7 @@ import { WELLNESS_LEVEL_STYLES } from "@/lib/constants";
 import { formatDateLong, formatDateShort, toISODate, todayISO } from "@/lib/dates";
 import { getUpcomingLoadSuggestions } from "@/lib/load-suggestions";
 import { getProfile, getTrend, missingProfile } from "@/lib/fisico";
+import { getGoalPlans, planAt } from "@/lib/nutrition-goals";
 import { evaluateWellness, formatNumber, sessionLoad } from "@/lib/metrics";
 import { prisma } from "@/lib/prisma";
 import { getProgress, getWellnessThresholds } from "@/lib/queries";
@@ -47,7 +50,7 @@ export default async function AthletePage({ params }: PageProps<"/coach/atletas/
   });
   if (!athlete) notFound();
 
-  const [programs, templates, athletes, progress, workouts, thresholds, upcoming, trend, physiqueProfile] = await Promise.all([
+  const [programs, templates, athletes, progress, workouts, thresholds, upcoming, trend, physiqueProfile, goalPlans] = await Promise.all([
     prisma.program.findMany({
       where: { athleteId: id, isTemplate: false },
       orderBy: [{ active: "desc" }, { startDate: "desc" }],
@@ -86,7 +89,10 @@ export default async function AthletePage({ params }: PageProps<"/coach/atletas/
     getUpcomingLoadSuggestions(id),
     getTrend(id),
     getProfile(id),
+    getGoalPlans(id),
   ]);
+  const today = todayISO();
+  const goalPlan = planAt(goalPlans, today);
   const physiqueMissing = missingProfile(physiqueProfile, physiqueProfile.bodyWeightKg);
   const checkins = await prisma.wellnessCheckin.findMany({ where: { athleteId: id }, select: { sessionId: true, total: true } });
   const checkinBySession = new Map(checkins.map((c) => [c.sessionId, c.total]));
@@ -140,17 +146,39 @@ export default async function AthletePage({ params }: PageProps<"/coach/atletas/
                 Para estimar el gasto falta: {physiqueMissing.join(", ")}. El atleta lo completa en su pestaña Físico.
               </p>
             )}
-            <BodyWeightCard athleteId={athlete.id} current={progress.bodyWeight.current} history={progress.bodyWeight.history} today={todayISO()} />
+            <BodyWeightCard athleteId={athlete.id} current={progress.bodyWeight.current} history={progress.bodyWeight.history} today={today} />
           </div>
-          <Card>
-            <CardHeader>
-              <CardTitle>Últimos 14 días</CardTitle>
-              <CardDescription>Lo registra el atleta en su pestaña Físico. Gasto y balance son estimaciones.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <RecentDaysTable trend={trend} />
-            </CardContent>
-          </Card>
+          <div className="space-y-4">
+            <Card>
+              <CardHeader className="flex flex-row items-start justify-between gap-2">
+                <div className="space-y-1.5">
+                  <CardTitle>Metas de nutrición</CardTitle>
+                  <CardDescription>
+                    {goalPlan ? `Desde ${formatDateLong(goalPlan.startDate)}${goalPlan.note ? `, ${goalPlan.note}` : ""}.` : "Sin metas. Las ve el atleta en su comida del día."}
+                  </CardDescription>
+                </div>
+                <GoalsDialog athleteId={athlete.id} plan={goalPlan} today={today}>
+                  <Button variant="outline" size="sm">
+                    {goalPlan ? "Editar" : "Definir"}
+                  </Button>
+                </GoalsDialog>
+              </CardHeader>
+              {goalPlan && (
+                <CardContent>
+                  <GoalWeekTable plan={goalPlan} />
+                </CardContent>
+              )}
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Últimos 14 días</CardTitle>
+                <CardDescription>Lo registra el atleta en su pestaña Físico. Gasto y balance son estimaciones.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <RecentDaysTable trend={trend} />
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="loads" className="space-y-3 pt-2">

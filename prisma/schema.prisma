@@ -134,6 +134,7 @@ model User {
   bodyWeights     BodyWeightEntry[]
   foodLogs        FoodLog[]
   dailySteps      DailySteps[]
+  nutritionGoals  NutritionGoal[]
   oauthCodes      OAuthCode[]
   oauthTokens     OAuthToken[]
 
@@ -448,6 +449,35 @@ model DailySteps {
   athlete User @relation(fields: [athleteId], references: [id], onDelete: Cascade)
 
   @@id([athleteId, date])
+}
+
+// Metas de nutrición (por ejemplo, las de la pauta de su nutricionista), por día de la semana.
+// Rige la de fecha de inicio más reciente que no sea posterior al día. Sin días = sin metas desde esa fecha.
+model NutritionGoal {
+  id        String   @id @default(cuid())
+  athleteId String
+  startDate DateTime @db.Date
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  athlete User               @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  days    NutritionGoalDay[]
+
+  @@unique([athleteId, startDate])
+}
+
+model NutritionGoalDay {
+  goalId  String
+  weekday Int // 0 = lunes ... 6 = domingo
+  kcal    Int
+  protein Int?
+  carbs   Int?
+  fat     Int?
+
+  goal NutritionGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@id([goalId, weekday])
 }
 
 // ---------- OAuth del servidor MCP (/api/mcp) ----------

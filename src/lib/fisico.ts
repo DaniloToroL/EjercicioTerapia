@@ -3,6 +3,7 @@ import type { Meal } from "@/generated/prisma/enums";
 import { bodyWeightAt, getBodyWeightHistory } from "@/lib/body-weight";
 import { addDaysISO, fromISODate, toISODate, todayISO } from "@/lib/dates";
 import { KCAL_PER_KG, TEF, ageAt, bmrMifflin, stepsKcal, trainingKcal, weightSlope } from "@/lib/energy";
+import { type DayGoal, getGoalPlans, goalAt } from "@/lib/nutrition-goals";
 import { prisma } from "@/lib/prisma";
 
 
@@ -31,6 +32,8 @@ export type DayEnergy = {
   weightKg: number | null;
   /** null si falta estatura, sexo, fecha de nacimiento o peso. */
   expenditure: { bmr: number; tef: number; steps: number; training: number; total: number } | null;
+  /** Meta de nutrición vigente ese día, si el atleta tiene. */
+  goal: DayGoal | null;
 };
 
 const r = (n: number) => Math.round(n);
@@ -65,7 +68,7 @@ function entryValues(f: { grams: number; kcal100: number; protein100: number | n
 /** Datos crudos de un rango de días [from, to], agrupados por día. */
 async function loadRange(athleteId: string, from: string, to: string) {
   const range = { gte: fromISODate(from), lte: fromISODate(to) };
-  const [foods, steps, workouts, profile, history] = await Promise.all([
+  const [foods, steps, workouts, profile, history, goals] = await Promise.all([
     prisma.foodLog.findMany({ where: { athleteId, date: range }, orderBy: { createdAt: "asc" } }),
     prisma.dailySteps.findMany({ where: { athleteId, date: range } }),
     prisma.workoutLog.findMany({
@@ -74,8 +77,9 @@ async function loadRange(athleteId: string, from: string, to: string) {
     }),
     getProfile(athleteId),
     getBodyWeightHistory(athleteId),
+    getGoalPlans(athleteId),
   ]);
-  return { foods, steps, workouts, profile, history };
+  return { foods, steps, workouts, profile, history, goals };
 }
 
 function computeDay(date: string, data: Awaited<ReturnType<typeof loadRange>>): DayEnergy {
@@ -114,6 +118,7 @@ function computeDay(date: string, data: Awaited<ReturnType<typeof loadRange>>): 
     workouts,
     weightKg,
     expenditure,
+    goal: goalAt(data.goals, date),
   };
 }
 

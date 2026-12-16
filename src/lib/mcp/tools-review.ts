@@ -7,6 +7,8 @@ import { evaluateWellness } from "@/lib/metrics";
 import { prisma } from "@/lib/prisma";
 import { getAthletesOverview, getProgress, getWellnessThresholds } from "@/lib/queries";
 import { type Ctx, prescriptionText } from "@/lib/mcp/shared";
+import { planOut } from "@/lib/mcp/tools-food";
+import { getGoalPlans, planAt } from "@/lib/nutrition-goals";
 
 const round = (n: number | null | undefined, d = 1) => (n == null ? null : Math.round(n * 10 ** d) / 10 ** d);
 
@@ -87,7 +89,7 @@ export function registerReviewTools({ server, user, orgId, run, athlete }: Ctx) 
     {
       title: "Ver físico",
       description:
-        "Comida, pasos y balance energético del atleta (lo registra en su pestaña Físico). Por día: kcal y macros consumidos, pasos, entrenamientos, gasto estimado (Mifflin-St Jeor + pasos + entrenamiento por MET + 10 % digestión, ajustado por su tendencia si hay datos) y balance. Tendencia de 4 semanas: kg/semana por regresión del peso, veredicto del peso (deficit = bajando, mantencion = estable, superavit = subiendo) y gasto real implícito (ingesta media − cambio de peso × 7700). Las cifras diarias son estimaciones; el veredicto sale del peso.",
+        "Comida, pasos y balance energético del atleta (lo registra en su pestaña Físico). Por día: kcal y macros consumidos, pasos, entrenamientos, gasto estimado (Mifflin-St Jeor + pasos + entrenamiento por MET + 10 % digestión, ajustado por su tendencia si hay datos) y balance. Tendencia de 4 semanas: kg/semana por regresión del peso, veredicto del peso (deficit = bajando, mantencion = estable, superavit = subiendo) y gasto real implícito (ingesta media − cambio de peso × 7700). Las cifras diarias son estimaciones; el veredicto sale del peso. metas = metas de nutrición vigentes (definir_metas) y la meta de cada día.",
       inputSchema: {
         atletaId: z.string(),
         dias: z.number().int().min(1).max(28).optional().describe("Días recientes a detallar, por defecto 7"),
@@ -98,7 +100,7 @@ export function registerReviewTools({ server, user, orgId, run, athlete }: Ctx) 
     ({ atletaId, dias, fecha }) =>
       run(async () => {
         await athlete(atletaId);
-        const [trend, profile] = await Promise.all([getTrend(atletaId), getProfile(atletaId)]);
+        const [trend, profile, plans] = await Promise.all([getTrend(atletaId), getProfile(atletaId), getGoalPlans(atletaId)]);
         const offset = trend.observedTdee != null && trend.formulaTdee != null ? trend.observedTdee - trend.formulaTdee : null;
         const days = trend.days
           .slice(-(dias ?? 7))
@@ -113,10 +115,12 @@ export function registerReviewTools({ server, user, orgId, run, athlete }: Ctx) 
               pesoKg: d.weightKg,
               gastoEstimado: d.expenditure ? { reposo: d.expenditure.bmr, pasos: d.expenditure.steps, entrenamiento: d.expenditure.training, digestion: d.expenditure.tef, ajustePorTendencia: offset, total: gasto } : null,
               balance: gasto != null && d.intake.entries ? d.intake.kcal - gasto : null,
+              meta: d.goal ? { kcal: d.goal.kcal, proteinaG: d.goal.protein, carbosG: d.goal.carbs, grasaG: d.goal.fat } : null,
             };
           });
         return {
           faltaParaEstimarGasto: missingProfile(profile, profile.bodyWeightKg),
+          metas: planOut(planAt(plans, todayISO())),
           tendencia4Semanas: {
             veredicto: trend.verdict,
             kgPorSemana: trend.kgPerWeek,

@@ -21,7 +21,7 @@ Estructura: programa > mesociclos (bloques de semanas con un objetivo) > semanas
 Crear: listar_atletas (o crear_atleta si el alumno es nuevo), listar_bloques y buscar_ejercicios para los ids; luego crear_programa. Usa "repetir" en una semana para no repetir el mismo contenido. Para una plantilla existente, asignar_programa.
 Editar: ver_programa entrega el id de cada mesociclo, semana, sesión, bloque y ejercicio prescrito; con ellos editar_*, agregar_*, duplicar_* y eliminar_*. Para cambiar un ejercicio en varias semanas, editar_ejercicio_en_semanas.
 Revisar: resumen_atletas (tablero con alertas), ver_atleta, ver_registros, ver_regeneracion, ver_progreso y cargas_sugeridas.
-Físico: ver_fisico (comida, pasos, balance y tendencia del peso); para anotar lo que comió el atleta, buscar_alimentos y luego registrar_comida (eliminar_comida para corregir); registrar_peso para el peso corporal.
+Físico: ver_fisico (comida, pasos, balance y tendencia del peso); para anotar lo que comió el atleta, buscar_alimentos y luego registrar_comida (eliminar_comida para corregir); definir_metas para sus metas de kcal y macros (p. ej., la pauta de su nutricionista); registrar_peso para el peso corporal.
 Historial: importar_historial carga entrenamientos ya hechos (por ejemplo, de una planilla) como registros, en un programa archivado; primero con simular.
 Lo que el atleta ya registró no se borra: las herramientas de borrado lo rechazan. Confirma con el entrenador antes de borrar.`;
 

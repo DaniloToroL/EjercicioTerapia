@@ -112,6 +112,7 @@ export function RecentDaysTable({ trend, days = 14 }: { trend: Trend; days?: num
     .reverse()
     .filter((d) => d.intake.entries || d.steps != null || d.workouts.length);
   if (!rows.length) return <p className="py-6 text-center text-sm text-muted-foreground">Sin comida ni pasos registrados en las últimas 2 semanas.</p>;
+  const hasGoals = rows.some((d) => d.goal);
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
@@ -119,6 +120,7 @@ export function RecentDaysTable({ trend, days = 14 }: { trend: Trend; days?: num
           <tr className="border-b">
             <th className="py-1.5 text-left font-medium">Día</th>
             <th className="py-1.5 text-right font-medium">Consumido</th>
+            {hasGoals && <th className="py-1.5 text-right font-medium">Meta</th>}
             <th className="py-1.5 text-right font-medium">Proteína</th>
             <th className="py-1.5 text-right font-medium">Pasos</th>
             <th className="py-1.5 text-right font-medium">Gasto est.</th>
@@ -132,6 +134,7 @@ export function RecentDaysTable({ trend, days = 14 }: { trend: Trend; days?: num
               <tr key={d.date}>
                 <td className="py-1.5">{d.date.slice(5).split("-").reverse().join("/")}</td>
                 <td className="py-1.5 text-right">{d.intake.entries ? formatNumber(d.intake.kcal) : "–"}</td>
+                {hasGoals && <td className="py-1.5 text-right text-muted-foreground">{d.goal ? formatNumber(d.goal.kcal) : "–"}</td>}
                 <td className="py-1.5 text-right">{d.intake.entries ? `${formatNumber(d.intake.protein)} g` : "–"}</td>
                 <td className="py-1.5 text-right">{d.steps != null ? formatNumber(d.steps) : "–"}</td>
                 <td className="py-1.5 text-right">{total != null ? formatNumber(total) : "–"}</td>

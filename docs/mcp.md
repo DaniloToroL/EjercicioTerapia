@@ -52,6 +52,7 @@ El agente puede hacer lo mismo que el entrenador en la app.
 | `ver_fisico` | Comida (con id de cada registro), pasos y balance energético por día (estimado) y tendencia de 4 semanas: kg/semana, si el peso baja, se mantiene o sube, y gasto real implícito |
 | `buscar_alimentos` | Alimentos básicos (USDA, en español, con porciones) y de marca (Open Food Facts, texto o código de barras), con valores por 100 g y un `ref` |
 | `registrar_comida` | Anota alimentos en una comida del día (desayuno, almuerzo, once, cena, colación): `ref` de `buscar_alimentos` o nombre y valores por 100 g, más los gramos. Avisa si un dato de la fuente parece mal cargado |
+| `definir_metas` | Metas diarias de kcal y macros por día de la semana, desde una fecha (`todos` para los 7 días, `dias` para días puntuales); `borrar` quita las que empiezan en esa fecha |
 | `eliminar_comida` | Borra registros de comida por id (de `registrar_comida` o `ver_fisico`) |
 | `cargas_sugeridas` | Próximas sesiones con la carga que calcula la app por RPE |
 

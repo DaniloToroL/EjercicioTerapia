@@ -36,7 +36,7 @@ export default async function AthletePhysique({ searchParams }: PageProps<"/atle
 
       <ProfileCard profile={profile} missing={missing} today={today} />
       <DayBalanceCard day={day} offset={trendOffset(trend)} />
-      <FoodSummaryCard date={date} today={today} intake={day.intake} />
+      <FoodSummaryCard date={date} today={today} intake={day.intake} goal={day.goal} />
       <StepsCard date={date} steps={day.steps} source={day.stepsSource} stepsKcal={day.expenditure?.steps ?? null} healthToken={tokenRow?.healthToken ?? null} />
       <TrendCard trend={trend} />
       <BodyWeightCard current={history.at(-1)?.kg ?? profile.bodyWeightKg} history={history} today={today} />

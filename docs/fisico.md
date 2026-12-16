@@ -8,6 +8,7 @@ El entrenador lo ve en la pestaña Físico de la ficha del atleta y por MCP con 
 - **Físico** (`/atleta/fisico`): balance del día, una tarjeta corta de Comida (kcal y macros), Pasos, tendencia de 4 semanas y peso corporal. Las flechas de la cabecera cambian de día (`?fecha=AAAA-MM-DD`).
 - **Comida** (`/atleta/fisico/comida`): se abre al tocar la tarjeta Comida. Totales del día (con proteína en g/kg si hay peso) y el registro por comida.
 - Los pasos se corrigen con el lápiz o con doble toque sobre el número, en un modal.
+- **Metas de nutrición**: kcal, proteína, carbohidratos y grasa por día de la semana, vigentes desde una fecha (por ejemplo, la pauta del nutricionista). Las define el atleta (botón Metas en Comida), el entrenador (pestaña Físico de la ficha) o el MCP (`definir_metas`). Rige la de fecha de inicio más reciente; las anteriores quedan para los días previos. Comida muestra lo consumido contra la meta y cuánto falta o se pasó.
 - El balance se muestra neutro (consumo − gasto), sin rotular déficit o superávit: el mismo número puede ser buscado o no según el objetivo del atleta. La tendencia dice "Peso bajando / estable / subiendo".
 
 ## Qué es dato y qué es estimación

@@ -4,7 +4,9 @@ import type { Meal } from "@/generated/prisma/enums";
 import { fromISODate, toISODate, todayISO } from "@/lib/dates";
 import { getFoodEntries } from "@/lib/fisico";
 import { type Ctx, ToolError } from "@/lib/mcp/shared";
+import { WEEKDAYS } from "@/lib/constants";
 import { MEALS } from "@/lib/meals";
+import { type DayGoal, type GoalPlan, deleteGoalPlan, getGoalPlans, goalAt, planAt, saveGoalPlan } from "@/lib/nutrition-goals";
 import { type FoodItem, basicByRef, getOffProduct, isDubious, searchBasic, searchOFF } from "@/lib/nutrition/foods";
 import { prisma } from "@/lib/prisma";
 
@@ -30,12 +32,21 @@ async function byRef(ref: string): Promise<FoodItem | null> {
   return null;
 }
 
+const goalOut = (g: DayGoal | null) => (g ? { kcal: g.kcal, proteinaG: g.protein, carbosG: g.carbs, grasaG: g.fat } : null);
+
+/** Metas de la semana para las respuestas del MCP. */
+export function planOut(p: GoalPlan | null) {
+  return p ? { desde: p.startDate, nota: p.note, semana: p.days.map((d, i) => ({ dia: WEEKDAYS[i], ...(goalOut(d) ?? { kcal: null }) })) } : null;
+}
+
 async function dayOut(athleteId: string, date: string) {
-  const entries = (await getFoodEntries(athleteId, date)).sort((a, b) => MEAL_ORDER[a.meal] - MEAL_ORDER[b.meal]);
+  const [all, plans] = await Promise.all([getFoodEntries(athleteId, date), getGoalPlans(athleteId)]);
+  const entries = all.sort((a, b) => MEAL_ORDER[a.meal] - MEAL_ORDER[b.meal]);
   const sum = (k: "kcal" | "protein" | "carbs" | "fat") => Math.round(entries.reduce((s, e) => s + (e[k] ?? 0), 0));
   return {
     fecha: date,
     total: { kcal: sum("kcal"), proteinaG: sum("protein"), carbosG: sum("carbs"), grasaG: sum("fat") },
+    meta: goalOut(goalAt(plans, date)),
     alimentos: entries.map((e) => ({ id: e.id, comida: MEAL_LABEL[e.meal], nombre: e.name, marca: e.brand, gramos: e.grams, kcal: e.kcal, proteinaG: e.protein, carbosG: e.carbs, grasaG: e.fat })),
   };
 }
@@ -161,6 +172,51 @@ export function registerFoodTools({ server, run, athlete }: Ctx) {
         await prisma.foodLog.deleteMany({ where: { id: { in: found.map((f) => f.id) } } });
         const dates = [...new Set(found.map((f) => toISODate(f.date)))];
         return { borrados: found.length, noEncontrados: ids.length - found.length || undefined, dias: await Promise.all(dates.map((d) => dayOut(atletaId, d))) };
+      }),
+  );
+
+  const goalShape = {
+    kcal: z.number().int().min(500).max(10000),
+    proteinaG: z.number().int().min(0).max(1000).optional(),
+    carbosG: z.number().int().min(0).max(1000).optional(),
+    grasaG: z.number().int().min(0).max(1000).optional(),
+  };
+  const toGoal = (g: { kcal: number; proteinaG?: number; carbosG?: number; grasaG?: number }): DayGoal => ({
+    kcal: g.kcal,
+    protein: g.proteinaG ?? null,
+    carbs: g.carbosG ?? null,
+    fat: g.grasaG ?? null,
+  });
+
+  server.registerTool(
+    "definir_metas",
+    {
+      title: "Definir metas de nutrición",
+      description:
+        'Metas diarias de kcal y macros del atleta (por ejemplo, las de la pauta de su nutricionista), por día de la semana, vigentes desde una fecha. Las ve en su comida del día. "todos" aplica a los 7 días y "dias" fija días puntuales (0 = lunes ... 6 = domingo); un día sin meta queda vacío. Reemplaza las metas que empiezan en esa misma fecha; las anteriores siguen valiendo para los días previos. borrar = quita las metas que empiezan en "desde".',
+      inputSchema: {
+        atletaId: z.string(),
+        desde: isoDate.optional().describe("AAAA-MM-DD, por defecto hoy"),
+        todos: z.object(goalShape).optional(),
+        dias: z.array(z.object({ dia: z.number().int().min(0).max(6), ...goalShape })).max(7).optional(),
+        nota: z.string().trim().max(200).optional().describe('De dónde salen, p. ej. "pauta nutricionista 08-09-2025"'),
+        borrar: z.boolean().optional(),
+      },
+    },
+    ({ atletaId, desde, todos, dias, nota, borrar }) =>
+      run(async () => {
+        await athlete(atletaId);
+        const start = desde ?? todayISO();
+        if (borrar) {
+          await deleteGoalPlan(atletaId, start);
+        } else {
+          if (!todos && !dias?.length) throw new ToolError('Indica "todos", "dias" o borrar.');
+          const days: (DayGoal | null)[] = Array.from({ length: 7 }, () => (todos ? toGoal(todos) : null));
+          for (const d of dias ?? []) days[d.dia] = toGoal(d);
+          await saveGoalPlan(atletaId, start, days, nota || null);
+        }
+        const plans = await getGoalPlans(atletaId);
+        return { vigentesHoy: planOut(planAt(plans, todayISO())), todas: plans.map((p) => ({ desde: p.startDate, nota: p.note, dias: p.days.filter(Boolean).length })) };
       }),
   );
 }
