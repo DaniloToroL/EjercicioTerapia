@@ -1,4 +1,4 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { DayEnergy, Trend } from "@/lib/fisico";
 import { formatNumber } from "@/lib/metrics";
 import { cn } from "@/lib/utils";
@@ -19,21 +19,16 @@ function Row({ label, value, muted }: { label: string; value: string; muted?: bo
   );
 }
 
-/** Consumido vs gasto estimado del día. */
-export function DayBalanceCard({ day, isToday, offset }: { day: DayEnergy; isToday: boolean; offset: number | null }) {
+/** Consumido vs gasto estimado del día, sin juzgar el resultado: puede buscarse déficit, mantención o superávit. */
+export function DayBalanceCard({ day, offset }: { day: DayEnergy; offset: number | null }) {
   const e = day.expenditure;
   const total = e ? e.total + (offset ?? 0) : null;
   const balance = total != null && day.intake.entries > 0 ? day.intake.kcal - total : null;
-  const perKg = day.weightKg ? day.intake.protein / day.weightKg : null;
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Balance del día</CardTitle>
-        <CardDescription>
-          Estimación (±10–15 %). Si estás en déficit lo confirma la tendencia del peso, abajo.
-          {isToday && " El día aún no termina."}
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-3 text-center">
@@ -46,30 +41,21 @@ export function DayBalanceCard({ day, isToday, offset }: { day: DayEnergy; isTod
             <div className="text-xs text-muted-foreground">gasto estimado</div>
           </div>
           <div>
-            <div className={cn("text-xl font-semibold tabular-nums", balance != null && (balance < 0 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"))}>
-              {balance != null ? signed(balance) : "–"}
-            </div>
-            <div className="text-xs text-muted-foreground">{balance == null ? "balance" : balance < 0 ? "déficit" : "superávit"}</div>
+            <div className="text-xl font-semibold tabular-nums">{balance != null ? signed(balance) : "–"}</div>
+            <div className="text-xs text-muted-foreground">balance</div>
           </div>
         </div>
 
-        {day.intake.entries > 0 && (
-          <p className="text-center text-sm text-muted-foreground">
-            Proteína {formatNumber(day.intake.protein)} g{perKg ? ` (${formatNumber(perKg, 1)} g/kg)` : ""} · Carbos {formatNumber(day.intake.carbs)} g · Grasa{" "}
-            {formatNumber(day.intake.fat)} g
-          </p>
-        )}
-
         {e && (
           <div className="space-y-1 border-t pt-3 text-sm">
-            <Row label="Reposo (Mifflin-St Jeor)" value={`${formatNumber(e.bmr)} kcal`} />
-            <Row label={`Pasos${day.steps != null ? ` (${formatNumber(day.steps)})` : " (sin registrar)"}`} value={`${formatNumber(e.steps)} kcal`} />
+            <Row label="Reposo" value={`${formatNumber(e.bmr)} kcal`} />
+            <Row label={`Pasos${day.steps != null ? ` (${formatNumber(day.steps)})` : ""}`} value={`${formatNumber(e.steps)} kcal`} />
             {day.workouts.map((w, i) => (
-              <Row key={i} label={`${w.name} · ${w.minutes} min${w.rpe != null ? ` · RPE ${formatNumber(w.rpe, 1)}` : ""}`} value={`${formatNumber(w.kcal)} kcal`} />
+              <Row key={i} label={`${w.name} · ${w.minutes} min`} value={`${formatNumber(w.kcal)} kcal`} />
             ))}
             {!day.workouts.length && <Row label="Entrenamiento" value="0 kcal" muted />}
-            <Row label="Digestión (10 % de lo comido)" value={`${formatNumber(e.tef)} kcal`} />
-            {offset != null && <Row label="Ajuste por tu tendencia" value={`${signed(offset)} kcal`} />}
+            <Row label="Digestión" value={`${formatNumber(e.tef)} kcal`} />
+            {offset != null && <Row label="Ajuste por tendencia" value={`${signed(offset)} kcal`} />}
           </div>
         )}
       </CardContent>
@@ -77,24 +63,20 @@ export function DayBalanceCard({ day, isToday, offset }: { day: DayEnergy; isTod
   );
 }
 
-const VERDICT = {
-  deficit: { label: "Déficit", className: "text-emerald-600 dark:text-emerald-400" },
-  mantencion: { label: "Sin cambio claro", className: "" },
-  superavit: { label: "Superávit", className: "text-amber-600 dark:text-amber-400" },
-} as const;
+/** Describe lo que hace el peso, no si es bueno o malo: depende del objetivo. */
+const VERDICT = { deficit: "Peso bajando", mantencion: "Peso estable", superavit: "Peso subiendo" } as const;
 
 /** Lo que de verdad pasó en 4 semanas: el peso manda; cruzado con lo comido da el gasto real. */
 export function TrendCard({ trend }: { trend: Trend }) {
-  const v = trend.verdict ? VERDICT[trend.verdict] : null;
+  const label = trend.verdict ? VERDICT[trend.verdict] : null;
   return (
     <Card>
       <CardHeader>
         <CardTitle>Tendencia · 4 semanas</CardTitle>
-        <CardDescription>El veredicto sale del cambio de peso; las calorías registradas y las fórmulas tienen más error.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         <div className="flex items-baseline justify-between gap-2">
-          <span className={cn("text-xl font-semibold", v?.className)}>{v?.label ?? "Faltan datos"}</span>
+          <span className="text-xl font-semibold">{label ?? "Faltan datos"}</span>
           {trend.kgPerWeek != null && (
             <span className="text-muted-foreground tabular-nums">
               {trend.kgPerWeek > 0 ? "+" : ""}

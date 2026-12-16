@@ -1,7 +1,14 @@
 # Físico: comida, pasos y balance energético
 
-La pestaña **Físico** del atleta registra lo que come, sus pasos y su peso, y estima si está en déficit.
+La pestaña **Físico** del atleta registra lo que come, sus pasos y su peso, y estima el balance energético del día y la tendencia del peso.
 El entrenador lo ve en la pestaña Físico de la ficha del atleta y por MCP con `ver_fisico`.
+
+## Pantallas
+
+- **Físico** (`/atleta/fisico`): balance del día, una tarjeta corta de Comida (kcal y macros), Pasos, tendencia de 4 semanas y peso corporal. Las flechas de la cabecera cambian de día (`?fecha=AAAA-MM-DD`).
+- **Comida** (`/atleta/fisico/comida`): se abre al tocar la tarjeta Comida. Totales del día (con proteína en g/kg si hay peso) y el registro por comida.
+- Los pasos se corrigen con el lápiz o con doble toque sobre el número, en un modal.
+- El balance se muestra neutro (consumo − gasto), sin rotular déficit o superávit: el mismo número puede ser buscado o no según el objetivo del atleta. La tendencia dice "Peso bajando / estable / subiendo".
 
 ## Qué es dato y qué es estimación
 
@@ -20,6 +27,10 @@ Por eso el **balance diario es una referencia**. El veredicto viene de la **tend
 3. La diferencia entre ese gasto real y el de las fórmulas se suma al gasto diario como "ajuste por tu tendencia". Absorbe tanto el error de las fórmulas como el subregistro de comida, así el balance diario queda coherente con lo que hace el peso.
 
 7700 kcal/kg es la regla clásica; en las primeras semanas de un cambio de dieta parte del peso es agua y glucógeno, por eso la tendencia se mira en semanas, no días.
+
+## Registro por MCP
+
+`buscar_alimentos` devuelve un `ref` por alimento y `registrar_comida` anota los gramos de cada uno en una comida (desayuno, almuerzo, once, cena o colación). Sin `ref`, se da el nombre y los valores por 100 g. `eliminar_comida` borra por id. Así se le puede dictar la comida a un asistente conectado al MCP.
 
 ## Fuentes de alimentos
 

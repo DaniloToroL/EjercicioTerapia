@@ -1,12 +1,13 @@
 "use client";
 
-import { Copy, Footprints, Smartphone } from "lucide-react";
+import { Copy, Footprints, Pencil, Smartphone } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { regenerateHealthToken, saveSteps } from "@/actions/fisico";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { formatNumber } from "@/lib/metrics";
 
@@ -84,23 +85,65 @@ function IphoneSetup({ token: initial }: { token: string | null }) {
   );
 }
 
-/** Pasos del día: desde el Atajo del iPhone o a mano. */
-export function StepsCard({ date, steps, source, stepsKcal, healthToken }: { date: string; steps: number | null; source: string | null; stepsKcal: number | null; healthToken: string | null }) {
+/** Modal para anotar o corregir los pasos del día. */
+function StepsDialog({ open, onOpenChange, date, steps }: { open: boolean; onOpenChange: (o: boolean) => void; date: string; steps: number | null }) {
   const router = useRouter();
-  const [value, setValue] = useState("");
-  const [setup, setSetup] = useState(false);
+  const [value, setValue] = useState(steps != null ? String(steps) : "");
   const [pending, setPending] = useState(false);
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const n = Number(value.replace(/\D/g, ""));
-    if (!value.trim()) return;
+  async function save(next: number | null) {
     setPending(true);
-    const res = await saveSteps({ date, steps: n });
+    const res = await saveSteps({ date, steps: next });
     setPending(false);
     if (!res.ok) return void toast.error(res.error);
-    setValue("");
+    onOpenChange(false);
     router.refresh();
+  }
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const digits = value.replace(/\D/g, "");
+    if (!digits) return;
+    void save(Number(digits));
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Pasos del día</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={onSubmit} className="space-y-4">
+          <Input inputMode="numeric" aria-label="Pasos" autoFocus placeholder="Ej.: 8500" value={value} onChange={(e) => setValue(e.target.value)} />
+          <DialogFooter className="gap-2">
+            {steps != null && (
+              <Button type="button" variant="ghost" className="text-destructive" disabled={pending} onClick={() => save(null)}>
+                Borrar
+              </Button>
+            )}
+            <Button type="submit" disabled={pending || !value.replace(/\D/g, "")}>
+              Guardar
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Pasos del día: desde el Atajo del iPhone o a mano (doble tap al número o el lápiz). */
+export function StepsCard({ date, steps, source, stepsKcal, healthToken }: { date: string; steps: number | null; source: string | null; stepsKcal: number | null; healthToken: string | null }) {
+  const [setup, setSetup] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const lastTap = useRef(0);
+
+  // dblclick no es fiable en Safari de iOS: se detectan dos toques seguidos.
+  function onTap() {
+    const now = Date.now();
+    if (now - lastTap.current < 350) {
+      lastTap.current = 0;
+      setEditing(true);
+    } else lastTap.current = now;
   }
 
   return (
@@ -114,23 +157,27 @@ export function StepsCard({ date, steps, source, stepsKcal, healthToken }: { dat
         </Button>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="flex items-baseline gap-2">
-          <span className="text-2xl font-semibold tabular-nums">{steps != null ? formatNumber(steps) : "–"}</span>
-          {steps != null && (
-            <span className="text-sm text-muted-foreground">
-              {source === "atajo" ? "desde el iPhone" : "a mano"}
-              {stepsKcal ? ` · ≈ ${formatNumber(stepsKcal)} kcal` : ""}
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={onTap} className="flex min-w-0 flex-1 touch-manipulation items-baseline gap-2 text-left select-none" aria-label="Doble toque para editar los pasos">
+            <span className="text-2xl font-semibold tabular-nums">{steps != null ? formatNumber(steps) : "–"}</span>
+            <span className="truncate text-sm text-muted-foreground">
+              {steps != null ? (
+                <>
+                  {source === "atajo" ? "desde el iPhone" : "a mano"}
+                  {stepsKcal ? ` · ≈ ${formatNumber(stepsKcal)} kcal` : ""}
+                </>
+              ) : (
+                "sin registrar"
+              )}
             </span>
-          )}
-        </div>
-        <form onSubmit={onSubmit} className="flex gap-2">
-          <Input inputMode="numeric" aria-label="Pasos" placeholder={steps != null ? "Corregir pasos" : "Pasos del día"} value={value} onChange={(e) => setValue(e.target.value)} className="min-w-0 flex-1" />
-          <Button type="submit" variant="secondary" disabled={pending || !value.trim()}>
-            Guardar
+          </button>
+          <Button variant="ghost" size="icon" className="size-8" aria-label="Editar pasos" onClick={() => setEditing(true)}>
+            <Pencil className="size-4" />
           </Button>
-        </form>
+        </div>
         {setup && <IphoneSetup token={healthToken} />}
       </CardContent>
+      {editing && <StepsDialog open={editing} onOpenChange={setEditing} date={date} steps={steps} />}
     </Card>
   );
 }

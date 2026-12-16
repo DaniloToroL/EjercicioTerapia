@@ -25,7 +25,7 @@ export function FoodDiary({ date, entries }: { date: string; entries: FoodEntry[
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>Comida</CardTitle>
+        <CardTitle>Registro</CardTitle>
         <Button size="sm" onClick={() => setOpen({ meal: mealForHour(new Date().getHours()) })}>
           <Plus /> Agregar
         </Button>

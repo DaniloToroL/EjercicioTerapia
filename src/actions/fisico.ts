@@ -15,6 +15,7 @@ const MEAL = z.enum(["BREAKFAST", "LUNCH", "ONCE", "DINNER", "SNACK"]);
 
 function refresh() {
   revalidatePath("/atleta/fisico");
+  revalidatePath("/atleta/fisico/comida");
 }
 
 function recentToItem(r: Awaited<ReturnType<typeof getRecentFoods>>[number]): FoodItem & { lastGrams: number } {

@@ -87,7 +87,7 @@ export function registerReviewTools({ server, user, orgId, run, athlete }: Ctx) 
     {
       title: "Ver físico",
       description:
-        "Comida, pasos y balance energético del atleta (lo registra en su pestaña Físico). Por día: kcal y macros consumidos, pasos, entrenamientos, gasto estimado (Mifflin-St Jeor + pasos + entrenamiento por MET + 10 % digestión, ajustado por su tendencia si hay datos) y balance. Tendencia de 4 semanas: kg/semana por regresión del peso, veredicto (déficit, sin cambio claro, superávit) y gasto real implícito (ingesta media − cambio de peso × 7700). Las cifras diarias son estimaciones; el veredicto sale del peso.",
+        "Comida, pasos y balance energético del atleta (lo registra en su pestaña Físico). Por día: kcal y macros consumidos, pasos, entrenamientos, gasto estimado (Mifflin-St Jeor + pasos + entrenamiento por MET + 10 % digestión, ajustado por su tendencia si hay datos) y balance. Tendencia de 4 semanas: kg/semana por regresión del peso, veredicto del peso (deficit = bajando, mantencion = estable, superavit = subiendo) y gasto real implícito (ingesta media − cambio de peso × 7700). Las cifras diarias son estimaciones; el veredicto sale del peso.",
       inputSchema: {
         atletaId: z.string(),
         dias: z.number().int().min(1).max(28).optional().describe("Días recientes a detallar, por defecto 7"),
@@ -130,7 +130,7 @@ export function registerReviewTools({ server, user, orgId, run, athlete }: Ctx) 
           },
           dias: days,
           alimentos: fecha
-            ? (await getFoodEntries(atletaId, fecha)).map((f) => ({ comida: f.meal, nombre: f.name, marca: f.brand, gramos: f.grams, kcal: f.kcal, proteinaG: f.protein, carbosG: f.carbs, grasaG: f.fat }))
+            ? (await getFoodEntries(atletaId, fecha)).map((f) => ({ id: f.id, comida: f.meal, nombre: f.name, marca: f.brand, gramos: f.grams, kcal: f.kcal, proteinaG: f.protein, carbosG: f.carbs, grasaG: f.fat }))
             : undefined,
         };
       }),

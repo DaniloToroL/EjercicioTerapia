@@ -1,0 +1,166 @@
+import "server-only";
+import { z } from "zod";
+import type { Meal } from "@/generated/prisma/enums";
+import { fromISODate, toISODate, todayISO } from "@/lib/dates";
+import { getFoodEntries } from "@/lib/fisico";
+import { type Ctx, ToolError } from "@/lib/mcp/shared";
+import { MEALS } from "@/lib/meals";
+import { type FoodItem, basicByRef, getOffProduct, isDubious, searchBasic, searchOFF } from "@/lib/nutrition/foods";
+import { prisma } from "@/lib/prisma";
+
+const COMIDAS = { desayuno: "BREAKFAST", almuerzo: "LUNCH", once: "ONCE", cena: "DINNER", colacion: "SNACK" } as const satisfies Record<string, Meal>;
+const MEAL_LABEL = Object.fromEntries(MEALS.map((m) => [m.key, m.label])) as Record<Meal, string>;
+const MEAL_ORDER = Object.fromEntries(MEALS.map((m, i) => [m.key, i])) as Record<Meal, number>;
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+function itemOut(f: FoodItem) {
+  return {
+    ref: f.ref ?? undefined,
+    nombre: f.name,
+    marca: f.brand ?? undefined,
+    por100g: { kcal: f.kcal, proteinaG: f.protein, carbosG: f.carbs, grasaG: f.fat },
+    porciones: f.portions.length ? f.portions.map((p) => `${p.label}: ${p.g} g`) : undefined,
+    dudoso: f.dubious || undefined,
+  };
+}
+
+async function byRef(ref: string): Promise<FoodItem | null> {
+  if (ref.startsWith("usda:")) return basicByRef(ref);
+  if (ref.startsWith("off:")) return getOffProduct(ref.slice(4));
+  return null;
+}
+
+async function dayOut(athleteId: string, date: string) {
+  const entries = (await getFoodEntries(athleteId, date)).sort((a, b) => MEAL_ORDER[a.meal] - MEAL_ORDER[b.meal]);
+  const sum = (k: "kcal" | "protein" | "carbs" | "fat") => Math.round(entries.reduce((s, e) => s + (e[k] ?? 0), 0));
+  return {
+    fecha: date,
+    total: { kcal: sum("kcal"), proteinaG: sum("protein"), carbosG: sum("carbs"), grasaG: sum("fat") },
+    alimentos: entries.map((e) => ({ id: e.id, comida: MEAL_LABEL[e.meal], nombre: e.name, marca: e.brand, gramos: e.grams, kcal: e.kcal, proteinaG: e.protein, carbosG: e.carbs, grasaG: e.fat })),
+  };
+}
+
+export function registerFoodTools({ server, run, athlete }: Ctx) {
+  server.registerTool(
+    "buscar_alimentos",
+    {
+      title: "Buscar alimentos",
+      description:
+        'Busca alimentos con sus valores por 100 g, para registrar_comida. Básicos (USDA, en español: "arroz cocido", "pechuga de pollo", "plátano") con porciones típicas en gramos; productos de marca en Open Food Facts (texto o código de barras). Devuelve un ref ("usda:..." u "off:<código>"). dudoso = las calorías no cuadran con los macros (dato mal cargado en la fuente).',
+      inputSchema: {
+        texto: z.string().trim().min(2).max(80).optional(),
+        codigoBarras: z.string().trim().max(20).optional(),
+        marcas: z.boolean().optional().describe("Buscar también productos de marca en Open Food Facts (más lento). Por defecto solo si no hay básicos"),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    ({ texto, codigoBarras, marcas }) =>
+      run(async () => {
+        if (codigoBarras) {
+          const item = await getOffProduct(codigoBarras).catch(() => {
+            throw new ToolError("Open Food Facts no respondió. Intenta de nuevo.");
+          });
+          return { producto: item ? itemOut(item) : null };
+        }
+        if (!texto) throw new ToolError("Indica texto o codigoBarras.");
+        const basicos = searchBasic(texto, 10);
+        let deMarca: FoodItem[] | undefined;
+        let aviso: string | undefined;
+        if (marcas || !basicos.length) {
+          try {
+            deMarca = await searchOFF(texto, 10);
+          } catch {
+            aviso = "Open Food Facts no respondió; solo hay básicos.";
+          }
+        }
+        return { basicos: basicos.map(itemOut), deMarca: deMarca?.map(itemOut), aviso };
+      }),
+  );
+
+  server.registerTool(
+    "registrar_comida",
+    {
+      title: "Registrar comida",
+      description:
+        "Anota lo que comió el atleta, como si lo hiciera en su pestaña Físico. Por alimento: gramos y, o bien el ref de buscar_alimentos (toma sus valores por 100 g), o bien nombre y valores por 100 g (kcal obligatorio; proteína, carbos y grasa si se conocen). Si das ref y valores, mandan los valores. Para porciones (\"1 plátano\"), convierte a gramos con las porciones de buscar_alimentos. Devuelve el día completo con los ids de cada registro.",
+      inputSchema: {
+        atletaId: z.string(),
+        fecha: isoDate.optional().describe("AAAA-MM-DD, por defecto hoy"),
+        comida: z.enum(["desayuno", "almuerzo", "once", "cena", "colacion"]),
+        alimentos: z
+          .array(
+            z.object({
+              ref: z.string().max(40).optional(),
+              nombre: z.string().trim().min(1).max(120).optional(),
+              marca: z.string().trim().max(80).optional(),
+              gramos: z.number().min(1).max(3000),
+              kcal100: z.number().min(0).max(900).optional(),
+              proteina100: z.number().min(0).max(100).optional(),
+              carbos100: z.number().min(0).max(100).optional(),
+              grasa100: z.number().min(0).max(100).optional(),
+            }),
+          )
+          .min(1)
+          .max(30),
+      },
+    },
+    ({ atletaId, fecha, comida, alimentos }) =>
+      run(async () => {
+        await athlete(atletaId);
+        const date = fecha ?? todayISO();
+        if (date > todayISO()) throw new ToolError("La fecha no puede ser futura.");
+        const rows = [];
+        const avisos: string[] = [];
+        for (const [i, a] of alimentos.entries()) {
+          const where = `Alimento ${i + 1}`;
+          let base: FoodItem | null = null;
+          if (a.ref) {
+            base = await byRef(a.ref).catch(() => null);
+            if (!base && a.kcal100 == null) throw new ToolError(`${where}: no encontré el ref "${a.ref}". Usa buscar_alimentos o da nombre y kcal100.`);
+          }
+          const name = a.nombre ?? base?.name;
+          const kcal = a.kcal100 ?? base?.kcal;
+          if (!name) throw new ToolError(`${where}: falta el nombre.`);
+          if (kcal == null) throw new ToolError(`${where} (${name}): falta kcal100 o un ref.`);
+          const protein = a.proteina100 ?? base?.protein ?? null;
+          const carbs = a.carbos100 ?? base?.carbs ?? null;
+          const fat = a.grasa100 ?? base?.fat ?? null;
+          if (isDubious(kcal, protein, carbs, fat)) avisos.push(`${name}: las calorías no cuadran con los macros; revisa los valores por 100 g.`);
+          rows.push({
+            athleteId: atletaId,
+            date: fromISODate(date),
+            meal: COMIDAS[comida],
+            foodRef: base?.ref ?? null,
+            name,
+            brand: a.marca ?? base?.brand ?? null,
+            grams: Math.round(a.gramos * 10) / 10,
+            kcal100: kcal,
+            protein100: protein,
+            carbs100: carbs,
+            fat100: fat,
+          });
+        }
+        await prisma.foodLog.createMany({ data: rows });
+        return { registrados: rows.length, avisos: avisos.length ? avisos : undefined, dia: await dayOut(atletaId, date) };
+      }),
+  );
+
+  server.registerTool(
+    "eliminar_comida",
+    {
+      title: "Eliminar comida",
+      description: "Borra registros de comida del atleta (ids de registrar_comida o ver_fisico con fecha). Para corregir gramos, borra y vuelve a registrar. Confirma con el entrenador antes de borrar.",
+      inputSchema: { atletaId: z.string(), ids: z.array(z.string()).min(1).max(50) },
+      annotations: { destructiveHint: true },
+    },
+    ({ atletaId, ids }) =>
+      run(async () => {
+        await athlete(atletaId);
+        const found = await prisma.foodLog.findMany({ where: { id: { in: ids }, athleteId: atletaId }, select: { id: true, date: true } });
+        if (!found.length) throw new ToolError("No encontré esos registros para este atleta.");
+        await prisma.foodLog.deleteMany({ where: { id: { in: found.map((f) => f.id) } } });
+        const dates = [...new Set(found.map((f) => toISODate(f.date)))];
+        return { borrados: found.length, noEncontrados: ids.length - found.length || undefined, dias: await Promise.all(dates.map((d) => dayOut(atletaId, d))) };
+      }),
+  );
+}

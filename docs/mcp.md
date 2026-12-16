@@ -49,7 +49,10 @@ El agente puede hacer lo mismo que el entrenador en la app.
 | `ver_registros` | Series, RPE, duración y comentarios registrados por el atleta |
 | `ver_regeneracion` | Check-ins de regeneración con el detalle de cada ítem y su nivel |
 | `ver_progreso` | 1RM estimado y kilos por ejercicio; tonelaje, reps y carga interna por semana |
-| `ver_fisico` | Comida, pasos y balance energético por día (estimado) y tendencia de 4 semanas: kg/semana, veredicto déficit/superávit y gasto real implícito |
+| `ver_fisico` | Comida (con id de cada registro), pasos y balance energético por día (estimado) y tendencia de 4 semanas: kg/semana, si el peso baja, se mantiene o sube, y gasto real implícito |
+| `buscar_alimentos` | Alimentos básicos (USDA, en español, con porciones) y de marca (Open Food Facts, texto o código de barras), con valores por 100 g y un `ref` |
+| `registrar_comida` | Anota alimentos en una comida del día (desayuno, almuerzo, once, cena, colación): `ref` de `buscar_alimentos` o nombre y valores por 100 g, más los gramos. Avisa si un dato de la fuente parece mal cargado |
+| `eliminar_comida` | Borra registros de comida por id (de `registrar_comida` o `ver_fisico`) |
 | `cargas_sugeridas` | Próximas sesiones con la carga que calcula la app por RPE |
 
 **Programas y rutinas**
