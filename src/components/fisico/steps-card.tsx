@@ -35,7 +35,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
 function IphoneSetup({ token: initial }: { token: string | null }) {
   const [token, setToken] = useState(initial);
   const [pending, setPending] = useState(false);
-  const url = `${window.location.origin}/api/salud/pasos`;
+  const url = `${window.location.origin}/api/salud`;
 
   async function generate() {
     if (token && !confirm("El Atajo que ya tengas configurado dejará de funcionar. ¿Generar un token nuevo?")) return;
@@ -49,7 +49,8 @@ function IphoneSetup({ token: initial }: { token: string | null }) {
   return (
     <div className="space-y-3 rounded-md border p-3 text-sm">
       <p>
-        Apple Salud no se puede leer desde una web. Un Atajo de iOS lee tus pasos y los envía a la app. El token solo permite enviar pasos; no da acceso a tu cuenta.
+        Apple Salud no se puede leer desde una web. Un Atajo de iOS lee tus pasos y tu último peso y los envía a la app. El token solo permite enviar esos datos; no da
+        acceso a tu cuenta.
       </p>
       {token ? (
         <div className="space-y-2">
@@ -73,11 +74,27 @@ function IphoneSetup({ token: initial }: { token: string | null }) {
             Agrega <b>Calcular estadísticas</b>: <b>Suma</b> de las muestras de salud.
           </li>
           <li>
-            Agrega <b>Obtener contenido de URL</b> con la URL de arriba. En <b>Mostrar más</b>: Método <b>POST</b>; Encabezado <b>Authorization</b> con el valor de arriba; Cuerpo{" "}
-            <b>JSON</b> con el campo <b>pasos</b> (tipo Número) = <b>Estadísticas</b>.
+            Para el peso, agrega otro <b>Buscar muestras de salud</b>: Tipo <b>Peso</b>, Ordenar por <b>Fecha de inicio</b>, Orden <b>Más reciente primero</b>, Límite{" "}
+            <b>1</b>. Si usas una balanza con Huawei Health u otra app, actívale en esa app el envío del peso a Apple Salud.
           </li>
           <li>
-            Ejecútalo una vez y compara con la app Salud. Si te da el doble (iPhone + Apple Watch), en el paso 2 agrega el filtro <b>Fuente</b> = tu Apple Watch.
+            Agrega <b>Obtener contenido de URL</b> con la URL de arriba. En <b>Mostrar más</b>: Método <b>POST</b>; Encabezado <b>Authorization</b> con el valor de arriba;
+            Cuerpo <b>JSON</b> con:
+            <ul className="mt-1 list-disc space-y-0.5 pl-4">
+              <li>
+                <b>pasos</b> (Número) = <b>Estadísticas</b>
+              </li>
+              <li>
+                <b>peso</b> (Número) = las muestras del paso 4; tócalas y elige <b>Valor</b>
+              </li>
+              <li>
+                <b>pesoFecha</b> (Texto) = las mismas muestras; tócalas, elige <b>Fecha de inicio</b> y formato personalizado <b>yyyy-MM-dd</b>
+              </li>
+            </ul>
+          </li>
+          <li>
+            Ejecútalo una vez y compara con la app Salud. Si los pasos te dan el doble (iPhone + Apple Watch), en el paso 2 agrega el filtro <b>Fuente</b> = tu Apple Watch. El
+            peso queda en el día en que te pesaste, no en el día en que corre el Atajo.
           </li>
         </ol>
       )}

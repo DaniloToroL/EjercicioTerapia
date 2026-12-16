@@ -41,12 +41,24 @@ Por eso el **balance diario es una referencia**. El veredicto viene de la **tend
 
 El escáner de cámara usa `BarcodeDetector`, que Safari de iPhone no trae: ahí se escribe el número del código.
 
-## Pasos desde el iPhone
+## Pasos y peso desde el iPhone
 
-Apple Salud no tiene API web. Un Atajo de iOS lee los pasos y hace `POST /api/salud/pasos` con `Authorization: Bearer <token>` y `{ "pasos": 1234 }` (opcional `"fecha": "AAAA-MM-DD"`, hasta 30 días atrás). El token se genera en la tarjeta Pasos y solo sirve para enviar pasos.
+Apple Salud no tiene API web. Un Atajo de iOS lee los pasos del día y el último peso registrado en Salud y hace `POST /api/salud` (o `/api/salud/pasos`, la ruta original) con `Authorization: Bearer <token>` y JSON:
+
+| Campo | Qué es |
+|---|---|
+| `pasos` | Pasos del día; el último envío del día reemplaza al anterior |
+| `fecha` | Día de los pasos (`AAAA-MM-DD`), por defecto hoy; hasta 30 días atrás |
+| `peso` | Último peso de Salud; acepta coma decimal |
+| `pesoFecha` | Día del pesaje (`AAAA-MM-DD` o fecha ISO con hora), obligatorio con `peso`, hasta 1 año atrás |
+| `pesoUnidad` | `kg` (por defecto) o `lb` |
+
+El token se genera en la tarjeta Pasos y solo sirve para enviar estos datos.
+El peso se guarda en el día del pesaje, no en el día en que corre el Atajo: si se mandara con la fecha de envío, un mismo pesaje aparecería como varios y aplanaría la tendencia.
+Las balanzas que sincronizan con otra app (Huawei Health, Withings, Xiaomi) llegan a Salud si esa app tiene activado el envío a Apple Salud. Huawei Health en iPhone lo permite para el peso; el % de grasa normalmente no pasa.
 Con el iPhone bloqueado iOS no deja leer Salud, por eso la automatización debe correr a una hora en que se usa el teléfono.
 La suma de muestras de Atajos puede contar doble con iPhone + Apple Watch: se compara con la app Salud y, si es el caso, se filtra por fuente.
-En Android no hay ruta web (Health Connect solo es accesible desde apps nativas): los pasos se ingresan a mano.
+En Android no hay ruta web (Health Connect solo es accesible desde apps nativas): pasos y peso se ingresan a mano.
 
 ## Referencias
 
