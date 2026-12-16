@@ -15,7 +15,34 @@ const day = z.preprocess(
   (v) => (typeof v === "string" ? (v.trim().match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? v.trim()) || undefined : v),
   z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida: usa AAAA-MM-DD").optional(),
 );
-const bodySchema = z.object({ pasos: num, fecha: day, peso: num, pesoFecha: day, pesoUnidad: z.string().optional() });
+const bodySchema = z.object({
+  pasos: num,
+  fecha: day,
+  peso: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.union([z.number(), z.string()]).optional()),
+  pesoFecha: day,
+  pesoUnidad: z.string().optional(),
+});
+
+/**
+ * Peso en kg a partir de lo que manda el Atajo: número o texto ("76,4", "76.4 kg", "168 lb", "76400 g").
+ * La unidad sale de pesoUnidad, del texto o, si no viene, se asume kg (o gramos si el número solo calza como gramos).
+ * Exportada para probarla.
+ */
+export function parseWeight(raw: number | string, unit?: string): { kg: number } | { error: string } {
+  const text = String(raw).trim();
+  const m = typeof raw === "number" ? null : text.match(/(\d+(?:[.,]\d+)?)\s*([a-zA-Z]*)/);
+  const value = typeof raw === "number" ? raw : m ? Number(m[1].replace(",", ".")) : NaN;
+  const u = (unit?.trim() || m?.[2] || "").toLowerCase();
+  let kg = value;
+  if (/^(lb|libra|pound)/.test(u)) kg = value * 0.45359237;
+  else if (/^st/.test(u)) kg = value * 6.35029318;
+  else if (/^(g|gr|gramo)/.test(u) || (!u && value >= 20000 && value <= 400000)) kg = value / 1000;
+  kg = Math.round(kg * 10) / 10;
+  if (!Number.isFinite(kg) || kg < 20 || kg > 400) {
+    return { error: `Peso fuera de rango: llegó ${JSON.stringify(raw)}${unit ? ` con unidad ${JSON.stringify(unit)}` : ""}. Envía el Valor de la muestra de peso, en kg.` };
+  }
+  return { kg };
+}
 
 const USAGE = 'Envía JSON con "pasos" y/o "peso" (y "pesoFecha": "AAAA-MM-DD")';
 
@@ -26,7 +53,7 @@ const USAGE = 'Envía JSON con "pasos" y/o "peso" (y "pesoFecha": "AAAA-MM-DD")'
  *   fecha       día de los pasos, por defecto hoy; hasta 30 días atrás
  *   peso        último peso registrado en Salud (por ejemplo, desde la balanza vía Huawei Health)
  *   pesoFecha   día de ese pesaje, hasta 1 año atrás; si falta, se rechaza el peso para no fechar mal un pesaje antiguo
- *   pesoUnidad  "kg" (por defecto) o "lb"
+ *   pesoUnidad  "kg" (por defecto), "lb", "g" o "st"; también sirve si viene en el texto del peso ("76,4 kg")
  */
 export async function ingestHealth(request: Request) {
   const token = request.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
@@ -64,9 +91,10 @@ export async function ingestHealth(request: Request) {
 
   if (peso != null) {
     if (!pesoFecha) return Response.json({ error: 'Falta "pesoFecha" (AAAA-MM-DD) del pesaje' }, { status: 400 });
-    if (pesoFecha > today || pesoFecha < addDaysISO(today, -365)) return Response.json({ error: "Fecha del peso fuera de rango" }, { status: 400 });
-    const kg = Math.round((/^lb/i.test(pesoUnidad?.trim() ?? "") ? peso * 0.45359237 : peso) * 10) / 10;
-    if (kg < 20 || kg > 400) return Response.json({ error: "Peso fuera de rango" }, { status: 400 });
+    if (pesoFecha > today || pesoFecha < addDaysISO(today, -365)) return Response.json({ error: `Fecha del peso fuera de rango: ${pesoFecha}` }, { status: 400 });
+    const w = parseWeight(peso, pesoUnidad);
+    if ("error" in w) return Response.json({ error: w.error }, { status: 400 });
+    const { kg } = w;
     await recordBodyWeight(user.id, kg, pesoFecha);
     out.peso = { fecha: pesoFecha, kg };
     revalidatePath("/atleta/progreso");

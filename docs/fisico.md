@@ -51,7 +51,7 @@ Apple Salud no tiene API web. Un Atajo de iOS lee los pasos del día y el últim
 | `fecha` | Día de los pasos (`AAAA-MM-DD`), por defecto hoy; hasta 30 días atrás |
 | `peso` | Último peso de Salud; acepta coma decimal |
 | `pesoFecha` | Día del pesaje (`AAAA-MM-DD` o fecha ISO con hora), obligatorio con `peso`, hasta 1 año atrás |
-| `pesoUnidad` | `kg` (por defecto) o `lb` |
+| `pesoUnidad` | `kg` (por defecto), `lb`, `g` o `st`; también se lee del texto del peso ("76,4 kg"). Sin unidad, un número entre 20.000 y 400.000 se toma como gramos |
 
 El token se genera en la tarjeta Pasos y solo sirve para enviar estos datos.
 El peso se guarda en el día del pesaje, no en el día en que corre el Atajo: si se mandara con la fecha de envío, un mismo pesaje aparecería como varios y aplanaría la tendencia.
