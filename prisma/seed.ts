@@ -12,7 +12,7 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: proc
 async function main() {
   const catalog = await importCatalog(prisma);
   console.log(
-    `Biblioteca: ${catalog.planilla} ejercicios de la planilla (${catalog.videos} videos agregados), ${catalog.dataset} nuevos del catálogo base.`,
+    `Biblioteca: ${catalog.planilla} ejercicios de la planilla (${catalog.videos} videos agregados), ${catalog.dataset} nuevos del catálogo base, ${catalog.basesChanged} ejercicios base por defecto actualizados.`,
   );
   if (process.env.SEED_DEMO === "true") {
     const demo = await seedDemo(prisma);

@@ -275,13 +275,13 @@ export async function getProgress(athleteId: string, orgId: string) {
     })
     .sort((a, b) => b.sessions - a.sessions);
 
-  // Ejercicio base del centro: junta variantes (tempo, pausa, mancuernas...) en un mismo grupo.
+  // Ejercicio base (por defecto o del centro): junta variantes (tempo, pausa, mancuernas...) en un mismo grupo.
   // Sin ejercicio base, cada ejercicio es su propio grupo.
   const baseOf = await getExerciseBaseMap(orgId, exercises.map((e) => e.id));
   const groupMap = new Map<string, { key: string; name: string; isBase: boolean; variants: typeof exercises }>();
   for (const e of exercises) {
     const base = baseOf.get(e.id);
-    const key = base ? `base:${base.id}` : e.id;
+    const key = base ? `base:${base.name.toLowerCase()}` : e.id;
     const g = groupMap.get(key) ?? { key, name: base?.name ?? e.name, isBase: !!base, variants: [] };
     g.variants.push(e);
     groupMap.set(key, g);

@@ -230,7 +230,7 @@ export function registerLibraryTools({ server, orgId, run }: Ctx) {
             unilateral: f.unilateral ?? false,
           }),
         )!;
-        return { ejercicioId: data.id, nombre: f.nombre };
+        return { ejercicioId: data.id, nombre: f.nombre, ejercicioBase: data.base ?? undefined };
       }),
   );
 
@@ -239,7 +239,7 @@ export function registerLibraryTools({ server, orgId, run }: Ctx) {
     {
       title: "Agrupar ejercicios en un ejercicio base",
       description:
-        'Asigna ejercicios a un ejercicio base del centro (ej. "Sentadilla" para "Sentadilla 3\" bajada", "Goblet squat"...), independiente del nombre. El progreso los muestra juntos: el mejor 1RM del ejercicio base y una línea por variante. Crea el ejercicio base si no existe; ejercicioBase null los quita de su grupo. Vale también para ejercicios de la planilla y del catálogo. Las cargas sugeridas por RPE siguen calculándose por ejercicio exacto.',
+        'Asigna ejercicios a un ejercicio base del centro (ej. "Back squat" para "BB squat 3\" pausa"), independiente del nombre. El progreso los muestra juntos: el mejor 1RM del ejercicio base y una línea por variante. La biblioteca ya trae bases por defecto (ver listar_ejercicios_base) y los ejercicios nuevos del centro se asignan solos si su nombre calza; esto es para cambiarlas. Crea el ejercicio base si no existe; ejercicioBase null los deja sin base en el centro (también anula la base por defecto). Las cargas sugeridas por RPE siguen calculándose por ejercicio exacto.',
       inputSchema: {
         ejercicioBase: z.string().trim().min(2).max(80).nullable().describe('Nombre del ejercicio base, ej. "Sentadilla", "Press banca", "Dominada"'),
         ejercicioIds: z.array(z.string()).min(1).max(100),
@@ -252,13 +252,10 @@ export function registerLibraryTools({ server, orgId, run }: Ctx) {
         const found = await prisma.exercise.findMany({ where: { id: { in: ids }, OR: [{ orgId }, { orgId: null }] }, select: { id: true } });
         const missing = ids.filter((id) => !found.some((f) => f.id === id));
         if (missing.length) throw new ToolError(`Ejercicios no encontrados: ${missing.join(", ")}`);
-        const baseId = await setExerciseBase(orgId, ids, ejercicioBase);
-        if (!baseId) return { quitados: ids.length };
-        const base = await prisma.exerciseBase.findUniqueOrThrow({
-          where: { id: baseId },
-          select: { name: true, members: { select: { exercise: { select: { id: true, name: true } } } } },
-        });
-        return { ejercicioBase: base.name, variantes: base.members.map((m) => ({ id: m.exercise.id, nombre: m.exercise.name })) };
+        await setExerciseBase(orgId, ids, ejercicioBase);
+        if (!ejercicioBase) return { quitados: ids.length };
+        const base = (await listExerciseBases(orgId)).find((b) => b.name.toLowerCase() === ejercicioBase.toLowerCase())!;
+        return { ejercicioBase: base.name, variantes: base.variants.map((v) => ({ id: v.id, nombre: v.name, porDefecto: v.isDefault || undefined })) };
       }),
   );
 
@@ -266,7 +263,8 @@ export function registerLibraryTools({ server, orgId, run }: Ctx) {
     "listar_ejercicios_base",
     {
       title: "Listar ejercicios base",
-      description: "Ejercicios base del centro con sus variantes (los ejercicios agrupados con agrupar_ejercicios).",
+      description:
+        "Ejercicios base vigentes en el centro con sus variantes: los que trae la biblioteca por defecto (porDefecto) y los agrupados con agrupar_ejercicios.",
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
@@ -274,7 +272,7 @@ export function registerLibraryTools({ server, orgId, run }: Ctx) {
       run(async () =>
         (await listExerciseBases(orgId)).map((b) => ({
           ejercicioBase: b.name,
-          variantes: b.members.map((m) => ({ id: m.exercise.id, nombre: m.exercise.name })),
+          variantes: b.variants.map((v) => ({ id: v.id, nombre: v.name, porDefecto: v.isDefault || undefined })),
         })),
       ),
   );

@@ -1,0 +1,101 @@
+{
+ "Back squat": [
+  "BB squat 3\" pausa",
+  "BB squat profunda"
+ ],
+ "Box squat": [
+  "BB box squat"
+ ],
+ "Pin squat": [
+  "Pin squat 1/4 (grábate) alta velocidad"
+ ],
+ "Bench press": [
+  "BB bench press (3\" de pausa)",
+  "BB bench press explosivo (3\" pausa)"
+ ],
+ "Hex deadlift": [
+  "BB hexagonal deadlift (3\" pausa)"
+ ],
+ "Overhead press": [
+  "BB overhead press"
+ ],
+ "Push press": [
+  "BB push press",
+  "2 DB push press",
+  "Tall kneeling push press"
+ ],
+ "Pull up": [
+  "Pull up",
+  "Pull up lastrado (3\" pausa)",
+  "Pull up con pausa",
+  "Pull up excéntrico"
+ ],
+ "Neutral grip pull up": [
+  "Pull up agarre neutro"
+ ],
+ "Chin up": [
+  "Chin up"
+ ],
+ "Bent over row": [
+  "Bent over row"
+ ],
+ "Split squat": [
+  "2 DB split squat",
+  "BB split squat (baja lento)"
+ ],
+ "Reverse lunge": [
+  "2 DB reverse lunge",
+  "2 DB reverse lunge squat"
+ ],
+ "Single leg RDL": [
+  "KB RDL single leg"
+ ],
+ "Split RDL": [
+  "BB RDL split",
+  "2 DB RDL bulgarian"
+ ],
+ "Split RDL rotation": [
+  "DB RDL split rotation",
+  "KB RDL split rotation"
+ ],
+ "Single arm row": [
+  "DB single arm bench row",
+  "KB row a un brazo en banco"
+ ],
+ "Gorilla row": [
+  "2 DB gorilla row",
+  "2 KB gorilla row"
+ ],
+ "Kneeling cable row": [
+  "Cable row half kneeling",
+  "Cable row half kneeling con tempo",
+  "Cable row tall kneeling single arm"
+ ],
+ "Pallof press": [
+  "Pallof press con banda",
+  "Pallof press tall kneeling"
+ ],
+ "Push up": [
+  "Push up tempo 3\" bajada 2\" abajo 1 subida"
+ ],
+ "Pistol squat": [
+  "Pistol squat banded",
+  "Pistol squat excéntrico al cajón",
+  "Pistol squat excéntrico sobre banca",
+  "Pistol squat TRX"
+ ],
+ "Lateral raise": [
+  "Cable lateral raise",
+  "Dumbbell lateral raise"
+ ],
+ "Biceps curl": [
+  "2 DB curl bíceps",
+  "BB bíceps en banco Scott",
+  "Bíceps polea"
+ ],
+ "Countermovement jump": [
+  "CMJ",
+  "CMJ 90° rebound",
+  "CMJ continuo"
+ ]
+}

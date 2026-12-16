@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { ActionResult } from "@/actions/auth";
 import { LoadType, MovementPattern, VideoProvider } from "@/generated/prisma/enums";
 import { requireCoach } from "@/lib/auth";
-import { setExerciseBase } from "@/lib/exercise-bases";
+import { autoAssignBase, setExerciseBase } from "@/lib/exercise-bases";
 import { prisma } from "@/lib/prisma";
 import { detectVideoProvider } from "@/lib/video";
 
@@ -29,13 +29,15 @@ function normalize(data: z.output<typeof exerciseSchema>) {
   return { ...data, videoUrl, videoProvider, nameEn: data.nameEn || null, instructions: data.instructions || null };
 }
 
-export async function createExercise(input: ExerciseInput): Promise<ActionResult<{ id: string }>> {
+export async function createExercise(input: ExerciseInput): Promise<ActionResult<{ id: string; base: string | null }>> {
   const coach = await requireCoach();
   const parsed = exerciseSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const ex = await prisma.exercise.create({ data: { ...normalize(parsed.data), orgId: coach.orgId, source: "custom" } });
+  // Si el nombre calza con un ejercicio base (ej. "BB squat 5\" pausa" -> Back squat), queda agrupado.
+  const base = await autoAssignBase(coach.orgId, ex.id, ex.name);
   revalidatePath("/coach/biblioteca");
-  return { ok: true, data: { id: ex.id } };
+  return { ok: true, data: { id: ex.id, base } };
 }
 
 async function editableExercise(id: string, user: { orgId: string; isSuperadmin: boolean }) {

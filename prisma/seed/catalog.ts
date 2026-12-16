@@ -1,6 +1,8 @@
 // Importa la biblioteca base de ejercicios. Es idempotente: se puede correr en cada despliegue.
 // 1) Ejercicios de la planilla original con sus videos (source "planilla", data/planilla-ejercicios.json).
 // 2) Catálogo exercises-dataset, solo datos MIT, sin imágenes ni GIF (source "exercises-dataset").
+// 3) Ejercicio base por defecto de la biblioteca global (data/ejercicios-base.json): agrupa variantes en el progreso
+//    de todos los centros. El archivo manda: lo que no está ahí queda sin base por defecto.
 
 import { readFileSync } from "fs";
 import path from "path";
@@ -132,5 +134,19 @@ export async function importCatalog(prisma: PrismaClient) {
       };
     });
   if (toCreate.length) await prisma.exercise.createMany({ data: toCreate, skipDuplicates: true });
-  return { planilla: PLANILLA_EXERCISES.length, videos: videosAdded, dataset: toCreate.length };
+
+  const bases: Record<string, string[]> = JSON.parse(readFileSync(path.join(__dirname, "..", "data", "ejercicios-base.json"), "utf8"));
+  const wanted = new Map(Object.entries(bases).flatMap(([base, names]) => names.map((n) => [n, base] as const)));
+  const globals = await prisma.exercise.findMany({
+    where: { orgId: null, OR: [{ defaultBase: { not: null } }, { name: { in: [...wanted.keys()] } }] },
+    select: { id: true, name: true, defaultBase: true },
+  });
+  let basesChanged = 0;
+  for (const g of globals) {
+    const base = wanted.get(g.name) ?? null;
+    if (g.defaultBase === base) continue;
+    await prisma.exercise.update({ where: { id: g.id }, data: { defaultBase: base } });
+    basesChanged++;
+  }
+  return { planilla: PLANILLA_EXERCISES.length, videos: videosAdded, dataset: toCreate.length, basesChanged };
 }

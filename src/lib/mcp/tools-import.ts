@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { SESSION_COLOR_ORDER } from "@/lib/constants";
 import { addDaysISO, fromISODate, mondayOf, toISODate } from "@/lib/dates";
+import { autoAssignBase } from "@/lib/exercise-bases";
 import { parseReps } from "@/lib/metrics";
 import { prisma } from "@/lib/prisma";
 import { type Ctx, isoDate, programUrl, ToolError } from "@/lib/mcp/shared";
@@ -227,6 +228,7 @@ export function registerImportTools({ server, user, orgId, run, athlete }: Ctx) 
         );
 
         // 4) Guardar todo en una transacción.
+        const created: { id: string; name: string }[] = [];
         const result = await prisma.$transaction(
           async (tx) => {
             for (const [key, m] of missing) {
@@ -235,6 +237,7 @@ export function registerImportTools({ server, user, orgId, run, athlete }: Ctx) 
                 select: { id: true, name: true },
               });
               byKey.set(key, { id: ex.id, name: ex.name, rank: 99 });
+              created.push(ex);
             }
 
             const programId =
@@ -332,6 +335,13 @@ export function registerImportTools({ server, user, orgId, run, athlete }: Ctx) 
           { timeout: 120_000, maxWait: 10_000 },
         );
 
+        // Ejercicios nuevos: si el nombre calza con un ejercicio base (ej. "BB squat 2\" pausa" -> Back squat), quedan agrupados.
+        const grouped: Record<string, string> = {};
+        for (const ex of created) {
+          const base = await autoAssignBase(orgId, ex.id, ex.name);
+          if (base) grouped[ex.name] = base;
+        }
+
         revalidatePath("/coach/programas");
         revalidatePath(`/coach/atletas/${atletaId}`);
         return {
@@ -341,6 +351,7 @@ export function registerImportTools({ server, user, orgId, run, athlete }: Ctx) 
           seriesGuardadas: result.sets,
           regeneraciones: result.checkins,
           ejerciciosCreados: missing.size ? [...missing.values()].map((m) => m.name) : undefined,
+          ejerciciosAgrupados: Object.keys(grouped).length ? grouped : undefined,
           ejerciciosFaltantes: undefined,
         };
       }),

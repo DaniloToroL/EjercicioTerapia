@@ -79,7 +79,7 @@ El agente puede hacer lo mismo que el entrenador en la app.
 |---|---|
 | `buscar_ejercicios` | Busca por nombre, músculo o equipamiento; traduce términos comunes en español |
 | `crear_ejercicio_biblioteca`, `editar_ejercicio_biblioteca` | Ejercicios propios del centro (video, instrucciones, tipo de carga) o archivarlos |
-| `agrupar_ejercicios`, `listar_ejercicios_base` | Ejercicio base del centro (ej. "Sentadilla") que agrupa variantes con distinto nombre; el progreso las muestra juntas, una línea por variante |
+| `agrupar_ejercicios`, `listar_ejercicios_base` | Ejercicio base (ej. "Back squat") que agrupa variantes con distinto nombre; el progreso las muestra juntas, una línea por variante. La biblioteca trae bases por defecto (`prisma/data/ejercicios-base.json`), los ejercicios nuevos del centro se asignan solos si su nombre calza, y cada centro puede cambiarlas o quitarlas |
 | `listar_bloques`, `crear_tipo_bloque`, `editar_tipo_bloque` | Tipos de bloque de sesión: crear, renombrar, ordenar, archivar |
 
 El agente actúa como el entrenador que lo autorizó y solo ve su centro. Usa las mismas acciones que la app, con las mismas reglas: lo que el atleta ya registró no se borra (borrar una sesión, bloque o ejercicio con series registradas se rechaza, y un programa con registros se archiva).

@@ -160,6 +160,9 @@ model Exercise {
   instructions     String?
   defaultBlockKey  String?
   unilateral       Boolean         @default(false)
+  // Ejercicio base por defecto (solo biblioteca global, viene de prisma/data/ejercicios-base.json).
+  // Cada centro lo puede cambiar o quitar con ExerciseBaseMember.
+  defaultBase      String?
   archived         Boolean         @default(false)
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
@@ -188,12 +191,13 @@ model ExerciseBase {
   @@unique([orgId, name])
 }
 
+// Agrupación del centro. baseId null: el centro quitó la base por defecto de ese ejercicio.
 model ExerciseBaseMember {
   orgId      String
   exerciseId String
-  baseId     String
+  baseId     String?
 
-  base     ExerciseBase @relation(fields: [baseId], references: [id], onDelete: Cascade)
+  base     ExerciseBase? @relation(fields: [baseId], references: [id], onDelete: Cascade)
   exercise Exercise     @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
 
   @@id([orgId, exerciseId])
