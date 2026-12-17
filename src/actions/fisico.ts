@@ -4,6 +4,7 @@ import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/actions/auth";
+import { type ActivityInput, createActivity, deleteActivity } from "@/lib/activity-log";
 import { requireUser } from "@/lib/auth";
 import { fromISODate, todayISO } from "@/lib/dates";
 import { getRecentFoods } from "@/lib/fisico";
@@ -169,4 +170,20 @@ export async function regenerateHealthToken(): Promise<ActionResult<{ token: str
   await prisma.user.update({ where: { id: user.id }, data: { healthToken: token } });
   refresh();
   return { ok: true, data: { token } };
+}
+
+/** El atleta anota un deporte fuera del programa (p. ej., fútbol). withWatch es obligatorio: evita contar dos veces los pasos. */
+export async function addActivity(input: ActivityInput): Promise<ActionResult> {
+  const user = await requireUser();
+  const res = await createActivity(user.id, input);
+  if (!res.ok) return res;
+  refresh();
+  return { ok: true };
+}
+
+export async function removeActivity(id: string): Promise<ActionResult> {
+  const user = await requireUser();
+  if (!(await deleteActivity(user.id, id))) return { ok: false, error: "Registro no encontrado" };
+  refresh();
+  return { ok: true };
 }

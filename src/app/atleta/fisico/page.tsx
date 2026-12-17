@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BodyWeightCard } from "@/components/body-weight-card";
+import { ActivitiesCard } from "@/components/fisico/activities-card";
 import { DateSwitcher, pickDate } from "@/components/fisico/date-switcher";
 import { DayBalanceCard, TrendCard, trendOffset } from "@/components/fisico/energy-cards";
 import { FoodSummaryCard } from "@/components/fisico/food-summary";
@@ -37,7 +38,15 @@ export default async function AthletePhysique({ searchParams }: PageProps<"/atle
       <ProfileCard profile={profile} missing={missing} today={today} />
       <DayBalanceCard day={day} offset={trendOffset(trend)} />
       <FoodSummaryCard date={date} today={today} intake={day.intake} goal={day.goal} />
-      <StepsCard date={date} steps={day.steps} source={day.stepsSource} stepsKcal={day.expenditure?.steps ?? null} healthToken={tokenRow?.healthToken ?? null} />
+      <StepsCard
+        date={date}
+        steps={day.steps}
+        source={day.stepsSource}
+        stepsKcal={day.expenditure?.steps ?? null}
+        deducted={day.stepsDeducted}
+        healthToken={tokenRow?.healthToken ?? null}
+      />
+      <ActivitiesCard date={date} activities={day.activities} weightKg={day.weightKg} />
       <TrendCard trend={trend} />
       <BodyWeightCard current={history.at(-1)?.kg ?? profile.bodyWeightKg} history={history} today={today} />
     </div>

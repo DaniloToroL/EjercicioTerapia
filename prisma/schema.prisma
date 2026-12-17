@@ -135,6 +135,7 @@ model User {
   foodLogs        FoodLog[]
   dailySteps      DailySteps[]
   nutritionGoals  NutritionGoal[]
+  activityLogs    ActivityLog[]
   oauthCodes      OAuthCode[]
   oauthTokens     OAuthToken[]
 
@@ -449,6 +450,26 @@ model DailySteps {
   athlete User @relation(fields: [athleteId], references: [id], onDelete: Cascade)
 
   @@id([athleteId, date])
+}
+
+// Deporte o actividad fuera del programa (por ejemplo, un partido de fútbol). Gasto: (MET − 1) × kg × horas.
+// Se guarda el MET del momento, como la comida guarda sus valores por 100 g.
+// watchSteps: pasos que el reloj contó durante la actividad; se descuentan de los pasos del día
+// para no contar dos veces. null = se hizo sin reloj.
+model ActivityLog {
+  id         String   @id @default(cuid())
+  athleteId  String
+  date       DateTime @db.Date
+  kind       String // clave del catálogo (src/lib/activities.ts), p. ej. "futbol"
+  level      String // p. ej. "recreativo" | "competitivo"
+  minutes    Int
+  met        Float
+  watchSteps Int?
+  createdAt  DateTime @default(now())
+
+  athlete User @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+
+  @@index([athleteId, date])
 }
 
 // Metas de nutrición (por ejemplo, las de la pauta de su nutricionista), por día de la semana.

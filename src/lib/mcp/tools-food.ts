@@ -1,8 +1,10 @@
 import "server-only";
 import { z } from "zod";
 import type { Meal } from "@/generated/prisma/enums";
+import { ACTIVITIES } from "@/lib/activities";
+import { createActivity, deleteActivity } from "@/lib/activity-log";
 import { fromISODate, toISODate, todayISO } from "@/lib/dates";
-import { getFoodEntries } from "@/lib/fisico";
+import { getDay, getFoodEntries } from "@/lib/fisico";
 import { type Ctx, ToolError } from "@/lib/mcp/shared";
 import { WEEKDAYS } from "@/lib/constants";
 import { MEALS } from "@/lib/meals";
@@ -172,6 +174,66 @@ export function registerFoodTools({ server, run, athlete }: Ctx) {
         await prisma.foodLog.deleteMany({ where: { id: { in: found.map((f) => f.id) } } });
         const dates = [...new Set(found.map((f) => toISODate(f.date)))];
         return { borrados: found.length, noEncontrados: ids.length - found.length || undefined, dias: await Promise.all(dates.map((d) => dayOut(atletaId, d))) };
+      }),
+  );
+
+  /** Deportes del día y cómo quedan los pasos y el gasto. */
+  async function sportDay(athleteId: string, date: string) {
+    const d = await getDay(athleteId, date);
+    return {
+      fecha: date,
+      deportes: d.activities.map((a) => ({ id: a.id, deporte: a.label, minutos: a.minutes, met: a.met, conReloj: a.watchSteps != null, pasosDescontados: a.watchSteps ?? undefined, kcal: a.kcal })),
+      pasosDelDia: d.steps,
+      pasosDescontados: d.stepsDeducted || undefined,
+      gastoEstimado: d.expenditure ? { pasos: d.expenditure.steps, deportes: d.expenditure.activities, total: d.expenditure.total } : null,
+    };
+  }
+
+  const kinds = Object.keys(ACTIVITIES) as [string, ...string[]];
+  const levels = [...new Set(Object.values(ACTIVITIES).flatMap((k) => Object.keys(k.levels)))] as [string, ...string[]];
+  const catalog = Object.entries(ACTIVITIES)
+    .map(([k, a]) => `${k}: ${Object.entries(a.levels).map(([l, v]) => `${l} = ${v.label}, ${v.met} MET`).join("; ")}`)
+    .join(". ");
+
+  server.registerTool(
+    "registrar_deporte",
+    {
+      title: "Registrar deporte",
+      description: `Anota un deporte fuera del programa (p. ej., un partido de fútbol); suma (MET − 1) × peso × horas al gasto del día (Compendio de Actividades Físicas 2024). ${catalog}. Antes de llamarla, pregúntale al atleta si jugó con reloj: si contó pasos, esos pasos se descuentan de los del día para no sumarlos dos veces.`,
+      inputSchema: {
+        atletaId: z.string(),
+        fecha: isoDate.optional().describe("Por defecto hoy"),
+        deporte: z.enum(kinds),
+        intensidad: z.enum(levels),
+        minutos: z.number().int().min(5).max(300).describe("Minutos jugados"),
+        conReloj: z.boolean().describe("Si el reloj (o el teléfono) iba puesto y contó pasos durante el deporte. Pregúntaselo al atleta; no lo supongas."),
+        pasosDelReloj: z.number().int().min(0).max(60000).optional().describe("Pasos que marcó el reloj durante el deporte; si falta, se estiman por minuto"),
+      },
+    },
+    ({ atletaId, fecha, deporte, intensidad, minutos, conReloj, pasosDelReloj }) =>
+      run(async () => {
+        await athlete(atletaId);
+        const date = fecha ?? todayISO();
+        const res = await createActivity(atletaId, { date, kind: deporte, level: intensidad, minutes: minutos, withWatch: conReloj, watchSteps: pasosDelReloj });
+        if (!res.ok) throw new ToolError(res.error);
+        return { registrado: res.id, dia: await sportDay(atletaId, date) };
+      }),
+  );
+
+  server.registerTool(
+    "eliminar_deporte",
+    {
+      title: "Eliminar deporte",
+      description: "Borra un deporte registrado (id de registrar_deporte o ver_fisico). Confirma con el entrenador antes de borrar.",
+      inputSchema: { atletaId: z.string(), id: z.string() },
+      annotations: { destructiveHint: true },
+    },
+    ({ atletaId, id }) =>
+      run(async () => {
+        await athlete(atletaId);
+        const row = await prisma.activityLog.findFirst({ where: { id, athleteId: atletaId }, select: { date: true } });
+        if (!row || !(await deleteActivity(atletaId, id))) throw new ToolError("No encontré ese deporte para este atleta.");
+        return { borrado: id, dia: await sportDay(atletaId, toISODate(row.date)) };
       }),
   );
 

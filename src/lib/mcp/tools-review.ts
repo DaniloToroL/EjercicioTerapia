@@ -89,7 +89,7 @@ export function registerReviewTools({ server, user, orgId, run, athlete }: Ctx) 
     {
       title: "Ver físico",
       description:
-        "Comida, pasos y balance energético del atleta (lo registra en su pestaña Físico). Por día: kcal y macros consumidos, pasos, entrenamientos, gasto estimado (Mifflin-St Jeor + pasos + entrenamiento por MET + 10 % digestión, ajustado por su tendencia si hay datos) y balance. Tendencia de 4 semanas: kg/semana por regresión del peso, veredicto del peso (deficit = bajando, mantencion = estable, superavit = subiendo) y gasto real implícito (ingesta media − cambio de peso × 7700). Las cifras diarias son estimaciones; el veredicto sale del peso. metas = metas de nutrición vigentes (definir_metas) y la meta de cada día.",
+        "Comida, pasos y balance energético del atleta (lo registra en su pestaña Físico). Por día: kcal y macros consumidos, pasos, entrenamientos, deportes (registrar_deporte), gasto estimado (Mifflin-St Jeor + pasos + entrenamiento y deportes por MET + 10 % digestión; los pasos que el reloj contó durante un deporte se descuentan, ajustado por su tendencia si hay datos) y balance. Tendencia de 4 semanas: kg/semana por regresión del peso, veredicto del peso (deficit = bajando, mantencion = estable, superavit = subiendo) y gasto real implícito (ingesta media − cambio de peso × 7700). Las cifras diarias son estimaciones; el veredicto sale del peso. metas = metas de nutrición vigentes (definir_metas) y la meta de cada día.",
       inputSchema: {
         atletaId: z.string(),
         dias: z.number().int().min(1).max(28).optional().describe("Días recientes a detallar, por defecto 7"),
@@ -112,8 +112,14 @@ export function registerReviewTools({ server, user, orgId, run, athlete }: Ctx) 
               consumido: d.intake.entries ? { kcal: d.intake.kcal, proteinaG: d.intake.protein, carbosG: d.intake.carbs, grasaG: d.intake.fat, registros: d.intake.entries } : null,
               pasos: d.steps,
               entrenamientos: d.workouts.length ? d.workouts.map((w) => ({ sesion: w.name, minutos: w.minutes, rpe: w.rpe, kcal: w.kcal })) : null,
+              deportes: d.activities.length
+                ? d.activities.map((a) => ({ id: a.id, deporte: a.label, minutos: a.minutes, met: a.met, conReloj: a.watchSteps != null, pasosDescontados: a.watchSteps ?? undefined, kcal: a.kcal }))
+                : null,
+              pasosDescontados: d.stepsDeducted || undefined,
               pesoKg: d.weightKg,
-              gastoEstimado: d.expenditure ? { reposo: d.expenditure.bmr, pasos: d.expenditure.steps, entrenamiento: d.expenditure.training, digestion: d.expenditure.tef, ajustePorTendencia: offset, total: gasto } : null,
+              gastoEstimado: d.expenditure
+                ? { reposo: d.expenditure.bmr, pasos: d.expenditure.steps, entrenamiento: d.expenditure.training, deportes: d.expenditure.activities, digestion: d.expenditure.tef, ajustePorTendencia: offset, total: gasto }
+                : null,
               balance: gasto != null && d.intake.entries ? d.intake.kcal - gasto : null,
               meta: d.goal ? { kcal: d.goal.kcal, proteinaG: d.goal.protein, carbosG: d.goal.carbs, grasaG: d.goal.fat } : null,
             };

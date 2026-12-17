@@ -5,9 +5,10 @@ El entrenador lo ve en la pestaña Físico de la ficha del atleta y por MCP con 
 
 ## Pantallas
 
-- **Físico** (`/atleta/fisico`): balance del día, una tarjeta corta de Comida (kcal y macros), Pasos, tendencia de 4 semanas y peso corporal. Las flechas de la cabecera cambian de día (`?fecha=AAAA-MM-DD`).
+- **Físico** (`/atleta/fisico`): balance del día, una tarjeta corta de Comida (kcal y macros), Pasos, Deporte, tendencia de 4 semanas y peso corporal. Las flechas de la cabecera cambian de día (`?fecha=AAAA-MM-DD`).
 - **Comida** (`/atleta/fisico/comida`): se abre al tocar la tarjeta Comida. Totales del día (con proteína en g/kg si hay peso) y el registro por comida.
 - Los pasos se corrigen con el lápiz o con doble toque sobre el número, en un modal.
+- **Deporte**: lo que se hace fuera del programa (por ahora fútbol: pichanga o partido competitivo) con los minutos jugados. Al guardar, la app pregunta si se jugó con el reloj puesto. Si es así, los pasos que contó durante el partido (estimados en 80 por minuto, o los que marque el reloj) se restan de los pasos del día, porque el MET del deporte ya los incluye. El descuento nunca supera los pasos del día, así que da igual si los pasos llegan antes o después de registrar el partido.
 - **Metas de nutrición**: kcal, proteína, carbohidratos y grasa por día de la semana, vigentes desde una fecha (por ejemplo, la pauta del nutricionista). Las define el atleta (botón Metas en Comida), el entrenador (pestaña Físico de la ficha) o el MCP (`definir_metas`). Rige la de fecha de inicio más reciente; las anteriores quedan para los días previos. Comida muestra lo consumido contra la meta y cuánto falta o se pasó.
 - El balance se muestra neutro (consumo − gasto), sin rotular déficit o superávit: el mismo número puede ser buscado o no según el objetivo del atleta. La tendencia dice "Peso bajando / estable / subiendo".
 
@@ -19,6 +20,7 @@ El entrenador lo ve en la pestaña Físico de la ficha del atleta y por MCP con 
 | Gasto en reposo | Mifflin-St Jeor (peso, estatura, edad, sexo) | Dentro de ±10 % solo en el 43–82 % de las personas según la muestra |
 | Pasos | Costo neto de caminar del ACSM: 0,5 kcal/kg/km; paso ≈ 0,415 × estatura | Depende del conteo del teléfono y del largo de paso real |
 | Entrenamiento | Compendio de Actividades Físicas 2024: fuerza 3,5 MET (moderado) o 6 MET (RPE de la sesión ≥ 7), neto (MET − 1) × kg × horas | El MET es un promedio poblacional |
+| Deporte | Compendio 2024: fútbol recreativo 7 MET (código 15610), competitivo 9,5 MET (15605); neto (MET − 1) × kg × horas. Se guarda el MET del momento | Promedio poblacional; un partido de 5 o de 11, o la posición, cambian mucho el gasto. Los pasos por minuto en fútbol varían por posición (≈ 80 delanteros y defensas, ≈ 99 volantes, ≈ 11 arqueros) |
 | Digestión | 10 % de lo consumido | Varía con la proteína de la dieta |
 
 Por eso el **balance diario es una referencia**. El veredicto viene de la **tendencia del peso**:
@@ -31,7 +33,7 @@ Por eso el **balance diario es una referencia**. El veredicto viene de la **tend
 
 ## Registro por MCP
 
-`buscar_alimentos` devuelve un `ref` por alimento y `registrar_comida` anota los gramos de cada uno en una comida (desayuno, almuerzo, once, cena o colación). Sin `ref`, se da el nombre y los valores por 100 g. `eliminar_comida` borra por id. Así se le puede dictar la comida a un asistente conectado al MCP.
+`buscar_alimentos` devuelve un `ref` por alimento y `registrar_comida` anota los gramos de cada uno en una comida (desayuno, almuerzo, once, cena o colación). Sin `ref`, se da el nombre y los valores por 100 g. `eliminar_comida` borra por id. Así se le puede dictar la comida a un asistente conectado al MCP. `registrar_deporte` anota un deporte; `conReloj` es obligatorio (el asistente debe preguntarlo) y `pasosDelReloj` es opcional. `eliminar_deporte` lo borra.
 
 ## Fuentes de alimentos
 
@@ -66,5 +68,6 @@ En Android no hay ruta web (Health Connect solo es accesible desde apps nativas)
 - Frankenfield D et al. Comparison of predictive equations for resting metabolic rate in healthy nonobese and obese adults: a systematic review. J Am Diet Assoc 2005.
 - ACSM's Guidelines for Exercise Testing and Prescription: ecuaciones metabólicas de marcha.
 - Herrmann SD et al. 2024 Adult Compendium of Physical Activities. J Sport Health Sci 2024.
+- Pasos por minuto según posición en partidos de fútbol (podómetro, 20 partidos). Int J Exerc Sci Conf Proc. https://digitalcommons.wku.edu/ijesab/vol2/iss3/19
 - Hall KD. What is the required energy deficit per unit weight loss? Int J Obes 2008.
 - Ravelli MN, Schoeller DA. Traditional self-reported dietary instruments are prone to inaccuracies and new approaches are needed. Front Nutr 2020.

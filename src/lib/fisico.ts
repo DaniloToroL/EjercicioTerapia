@@ -2,7 +2,8 @@ import "server-only";
 import type { Meal } from "@/generated/prisma/enums";
 import { bodyWeightAt, getBodyWeightHistory } from "@/lib/body-weight";
 import { addDaysISO, fromISODate, toISODate, todayISO } from "@/lib/dates";
-import { KCAL_PER_KG, TEF, ageAt, bmrMifflin, stepsKcal, trainingKcal, weightSlope } from "@/lib/energy";
+import { activityLabel } from "@/lib/activities";
+import { KCAL_PER_KG, TEF, ageAt, bmrMifflin, metKcal, stepsKcal, trainingKcal, weightSlope } from "@/lib/energy";
 import { type DayGoal, getGoalPlans, goalAt } from "@/lib/nutrition-goals";
 import { prisma } from "@/lib/prisma";
 
@@ -29,12 +30,18 @@ export type DayEnergy = {
   steps: number | null;
   stepsSource: string | null;
   workouts: { name: string; minutes: number; rpe: number | null; kcal: number }[];
+  /** Deportes fuera del programa (p. ej., fútbol). */
+  activities: DayActivity[];
+  /** Pasos del día que se descuentan porque el reloj los contó durante un deporte. */
+  stepsDeducted: number;
   weightKg: number | null;
-  /** null si falta estatura, sexo, fecha de nacimiento o peso. */
-  expenditure: { bmr: number; tef: number; steps: number; training: number; total: number } | null;
+  /** null si falta estatura, sexo, fecha de nacimiento o peso. pasos ya descuenta los del deporte. */
+  expenditure: { bmr: number; tef: number; steps: number; training: number; activities: number; total: number } | null;
   /** Meta de nutrición vigente ese día, si el atleta tiene. */
   goal: DayGoal | null;
 };
+
+export type DayActivity = { id: string; kind: string; level: string; label: string; minutes: number; met: number; watchSteps: number | null; kcal: number };
 
 const r = (n: number) => Math.round(n);
 
@@ -68,18 +75,19 @@ function entryValues(f: { grams: number; kcal100: number; protein100: number | n
 /** Datos crudos de un rango de días [from, to], agrupados por día. */
 async function loadRange(athleteId: string, from: string, to: string) {
   const range = { gte: fromISODate(from), lte: fromISODate(to) };
-  const [foods, steps, workouts, profile, history, goals] = await Promise.all([
+  const [foods, steps, workouts, activities, profile, history, goals] = await Promise.all([
     prisma.foodLog.findMany({ where: { athleteId, date: range }, orderBy: { createdAt: "asc" } }),
     prisma.dailySteps.findMany({ where: { athleteId, date: range } }),
     prisma.workoutLog.findMany({
       where: { athleteId, date: range, completedAt: { not: null } },
       select: { date: true, durationMin: true, sessionRpe: true, session: { select: { name: true } } },
     }),
+    prisma.activityLog.findMany({ where: { athleteId, date: range }, orderBy: { createdAt: "asc" } }),
     getProfile(athleteId),
     getBodyWeightHistory(athleteId),
     getGoalPlans(athleteId),
   ]);
-  return { foods, steps, workouts, profile, history, goals };
+  return { foods, steps, workouts, activities, profile, history, goals };
 }
 
 function computeDay(date: string, data: Awaited<ReturnType<typeof loadRange>>): DayEnergy {
@@ -101,14 +109,29 @@ function computeDay(date: string, data: Awaited<ReturnType<typeof loadRange>>): 
       const minutes = w.durationMin ?? 60;
       return { name: w.session.name, minutes, rpe: w.sessionRpe, kcal: weightKg ? r(trainingKcal(minutes, weightKg, w.sessionRpe)) : 0 };
     });
+  const activities: DayActivity[] = data.activities
+    .filter((a) => toISODate(a.date) === date)
+    .map((a) => ({
+      id: a.id,
+      kind: a.kind,
+      level: a.level,
+      label: activityLabel(a.kind, a.level),
+      minutes: a.minutes,
+      met: a.met,
+      watchSteps: a.watchSteps,
+      kcal: weightKg ? r(metKcal(a.met, a.minutes, weightKg)) : 0,
+    }));
+  // Lo que el reloj contó durante el deporte ya está en su MET: se resta de los pasos (sin pasar de los del día).
+  const stepsDeducted = Math.min(activities.reduce((s, a) => s + (a.watchSteps ?? 0), 0), stepsRow?.steps ?? 0);
 
   let expenditure: DayEnergy["expenditure"] = null;
   if (weightKg && profile.heightCm && profile.sex && profile.birthDate) {
     const bmr = bmrMifflin(weightKg, profile.heightCm, ageAt(profile.birthDate, date), profile.sex);
     const tef = intake.kcal * TEF;
-    const steps = stepsRow ? stepsKcal(stepsRow.steps, weightKg, profile.heightCm) : 0;
+    const steps = stepsRow ? stepsKcal(stepsRow.steps - stepsDeducted, weightKg, profile.heightCm) : 0;
     const training = workouts.reduce((s, w) => s + w.kcal, 0);
-    expenditure = { bmr: r(bmr), tef: r(tef), steps: r(steps), training: r(training), total: r(bmr + tef + steps + training) };
+    const sport = activities.reduce((s, a) => s + a.kcal, 0);
+    expenditure = { bmr: r(bmr), tef: r(tef), steps: r(steps), training: r(training), activities: r(sport), total: r(bmr + tef + steps + training + sport) };
   }
   return {
     date,
@@ -116,6 +139,8 @@ function computeDay(date: string, data: Awaited<ReturnType<typeof loadRange>>): 
     steps: stepsRow?.steps ?? null,
     stepsSource: stepsRow?.source ?? null,
     workouts,
+    activities,
+    stepsDeducted,
     weightKg,
     expenditure,
     goal: goalAt(data.goals, date),

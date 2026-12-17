@@ -149,7 +149,22 @@ function StepsDialog({ open, onOpenChange, date, steps }: { open: boolean; onOpe
 }
 
 /** Pasos del día: desde el Atajo del iPhone o a mano (doble tap al número o el lápiz). */
-export function StepsCard({ date, steps, source, stepsKcal, healthToken }: { date: string; steps: number | null; source: string | null; stepsKcal: number | null; healthToken: string | null }) {
+export function StepsCard({
+  date,
+  steps,
+  source,
+  stepsKcal,
+  deducted = 0,
+  healthToken,
+}: {
+  date: string;
+  steps: number | null;
+  source: string | null;
+  stepsKcal: number | null;
+  /** Pasos que se descuentan porque el reloj los contó durante un deporte. */
+  deducted?: number;
+  healthToken: string | null;
+}) {
   const [setup, setSetup] = useState(false);
   const [editing, setEditing] = useState(false);
   const lastTap = useRef(0);
@@ -192,6 +207,7 @@ export function StepsCard({ date, steps, source, stepsKcal, healthToken }: { dat
             <Pencil className="size-4" />
           </Button>
         </div>
+        {deducted > 0 && <p className="text-xs text-muted-foreground">{formatNumber(deducted)} de estos pasos se cuentan en el deporte, no aquí.</p>}
         {setup && <IphoneSetup token={healthToken} />}
       </CardContent>
       {editing && <StepsDialog open={editing} onOpenChange={setEditing} date={date} steps={steps} />}

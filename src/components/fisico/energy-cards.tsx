@@ -49,11 +49,17 @@ export function DayBalanceCard({ day, offset }: { day: DayEnergy; offset: number
         {e && (
           <div className="space-y-1 border-t pt-3 text-sm">
             <Row label="Reposo" value={`${formatNumber(e.bmr)} kcal`} />
-            <Row label={`Pasos${day.steps != null ? ` (${formatNumber(day.steps)})` : ""}`} value={`${formatNumber(e.steps)} kcal`} />
+            <Row
+              label={`Pasos${day.steps != null ? ` (${formatNumber(day.steps - day.stepsDeducted)}${day.stepsDeducted ? " fuera del deporte" : ""})` : ""}`}
+              value={`${formatNumber(e.steps)} kcal`}
+            />
             {day.workouts.map((w, i) => (
               <Row key={i} label={`${w.name} · ${w.minutes} min`} value={`${formatNumber(w.kcal)} kcal`} />
             ))}
             {!day.workouts.length && <Row label="Entrenamiento" value="0 kcal" muted />}
+            {day.activities.map((a) => (
+              <Row key={a.id} label={`${a.label} · ${a.minutes} min`} value={`${formatNumber(a.kcal)} kcal`} />
+            ))}
             <Row label="Digestión" value={`${formatNumber(e.tef)} kcal`} />
             {offset != null && <Row label="Ajuste por tendencia" value={`${signed(offset)} kcal`} />}
           </div>
@@ -110,7 +116,7 @@ export function RecentDaysTable({ trend, days = 14 }: { trend: Trend; days?: num
   const rows = trend.days
     .slice(-days)
     .reverse()
-    .filter((d) => d.intake.entries || d.steps != null || d.workouts.length);
+    .filter((d) => d.intake.entries || d.steps != null || d.workouts.length || d.activities.length);
   if (!rows.length) return <p className="py-6 text-center text-sm text-muted-foreground">Sin comida ni pasos registrados en las últimas 2 semanas.</p>;
   const hasGoals = rows.some((d) => d.goal);
   return (

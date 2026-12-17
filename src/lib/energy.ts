@@ -31,7 +31,12 @@ export function trainingMet(sessionRpe: number | null) {
   return sessionRpe != null && sessionRpe >= 7 ? 6 : 3.5;
 }
 export function trainingKcal(minutes: number, kg: number, sessionRpe: number | null) {
-  return (trainingMet(sessionRpe) - 1) * kg * (minutes / 60);
+  return metKcal(trainingMet(sessionRpe), minutes, kg);
+}
+
+/** kcal sobre el reposo de una actividad: (MET − 1) × kg × horas (1 MET ≈ 1 kcal/kg/h). */
+export function metKcal(met: number, minutes: number, kg: number) {
+  return (met - 1) * kg * (minutes / 60);
 }
 
 /** Efecto térmico de los alimentos: ≈ 10 % de lo ingerido. */
