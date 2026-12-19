@@ -8,8 +8,9 @@ import { toast } from "sonner";
 import { finishWorkout, reopenWorkout, resetWorkout } from "@/actions/workouts";
 import { RestBar } from "@/components/athlete/rest-timer";
 import { SessionClock } from "@/components/athlete/session-clock";
+import { LoadDetailDialog } from "@/components/athlete/load-detail-dialog";
 import { type EditField, type EditKey, SetEditDialog } from "@/components/athlete/set-edit-dialog";
-import { type LastTime, type Prescription, type Suggestion, extras, hasKgFor, lastText, prescribedKg, suggestionDetail } from "@/components/athlete/session-format";
+import { PRESSABLE, type LastTime, type Prescription, type Suggestion, extras, hasKgFor, lastText, prescribedKg, suggestionDetail } from "@/components/athlete/session-format";
 import { StopwatchDial } from "@/components/athlete/stopwatch-dial";
 import { WellnessForm } from "@/components/athlete/wellness-form";
 import { VideoPlayer } from "@/components/video-player";
@@ -28,6 +29,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import type { SessionView } from "@/lib/athlete-view";
+import { useLongPress } from "@/hooks/use-long-press";
 import { WELLNESS_LEVEL_LABELS, WELLNESS_LEVEL_STYLES, sessionColor } from "@/lib/constants";
 import { formatDateCompact } from "@/lib/dates";
 import { formatNumber } from "@/lib/metrics";
@@ -265,6 +267,8 @@ function ExerciseItem({
   onSaveTimed: (seconds: number) => void;
 }) {
   const [showVideo, setShowVideo] = useState(false);
+  const [showDetail, setShowDetail] = useState(false);
+  const press = useLongPress(() => setShowDetail(true));
   const ex = p.exercise;
   const isTime = ex.loadType === "TIME";
   const rows = Array.from({ length: count }, (_, i) => i + 1);
@@ -317,13 +321,13 @@ function ExerciseItem({
       {suggestion && hasKg && (
         <div className="flex items-start gap-2 rounded-md bg-muted/60 px-2 py-1.5 text-xs">
           <Gauge className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-          <div className="min-w-0 flex-1">
-            <p>
+          <button type="button" {...press} aria-haspopup="dialog" title="Mantén presionado para ver el detalle" className={cn("min-w-0 flex-1 text-left", PRESSABLE)}>
+            <span className="block">
               <span className="font-semibold">Según tu RPE: {formatNumber(suggestion.kg, 1)} kg</span>
               {p.loadKg != null && coachKg !== suggestion.kg && <span className="text-muted-foreground"> (entrenador: {formatNumber(p.loadKg, 1)} kg)</span>}
-            </p>
-            <p className="text-muted-foreground">{suggestionDetail(suggestion)}</p>
-          </div>
+            </span>
+            <span className="block text-muted-foreground">{suggestionDetail(suggestion)}</span>
+          </button>
           {!disabled && pendingDiffers && (
             <Button variant="outline" size="xs" onClick={onUseSuggestion}>
               Usar
@@ -398,13 +402,27 @@ function ExerciseItem({
             <span />
           )}
           {history && (
-            <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+            <button
+              type="button"
+              {...press}
+              aria-haspopup="dialog"
+              title="Mantén presionado para ver el detalle"
+              className={cn("flex min-w-0 items-center gap-1 text-xs text-muted-foreground", PRESSABLE)}
+            >
               <History className="size-3 shrink-0" />
               <span className="truncate">{history}</span>
-            </p>
+            </button>
           )}
         </div>
       )}
+      <LoadDetailDialog
+        open={showDetail}
+        onOpenChange={setShowDetail}
+        p={p}
+        last={last}
+        suggestion={hasKg ? suggestion : undefined}
+        coachKg={disabled ? undefined : p.loadKg != null || p.loadPct ? coachKg : null}
+      />
     </div>
   );
 }

@@ -5,6 +5,7 @@ La app calcula sola cuánto peso usar en la próxima sesión de cada ejercicio c
 ## Dónde se ve
 
 - **Atleta, en la sesión:** bajo cada ejercicio aparece "Según tu RPE: X kg", con la serie de referencia. Si el entrenador no puso kg, esa carga ya viene en la tabla. Si puso otra, el botón "Usar" la reemplaza en las series que faltan.
+- **Detalle, manteniendo presionado:** en la sesión y en la vista previa, mantener presionada la línea "Según tu RPE" o la de la última vez (⟲) abre un modal con lo registrado la última vez, serie por serie y con su RPE, y el cálculo paso a paso: serie de referencia (y por qué es de otro día si la última vez no tiene RPE), repeticiones en reserva, 1RM estimado, objetivo de hoy, tope y redondeo, confianza y qué hace "Usar". Componente: `src/components/athlete/load-detail-dialog.tsx`.
 - **Entrenador, ficha del atleta, pestaña "Cargas por RPE":** próximas 8 sesiones con lo planificado, el último registro y la carga sugerida, con la diferencia contra el plan.
 - **Constructor:** una celda de kg vacía en un ejercicio con carga externa muestra "auto". El atleta recibe la carga calculada.
 

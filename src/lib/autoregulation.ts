@@ -49,9 +49,16 @@ export type LoadSuggestion = {
   capped: boolean;
   /** alta: 10 reps o menos y RPE 7 o más. baja: más de 12 reps o RPE bajo 6. */
   confidence: "alta" | "media" | "baja";
+  /** Masa que se movió además de los kg (peso corporal en dominadas lastradas); 0 con carga externa. */
+  extraMassKg: number;
 };
 
-const clampRpe = (rpe: number) => Math.min(MAX_RPE, Math.max(MIN_RPE, rpe));
+export const clampRpe = (rpe: number) => Math.min(MAX_RPE, Math.max(MIN_RPE, rpe));
+
+/** Tope del ajuste por esfuerzo de una sesión a la siguiente, como fracción (0,1 = 10%). */
+export function effortCap(pattern?: string | null) {
+  return { up: pattern && LARGE_MUSCLE_PATTERNS.has(pattern) ? MAX_INCREASE_LARGE : MAX_INCREASE_SMALL, down: MAX_DECREASE };
+}
 
 /** Repeticiones que se habrían podido hacer hasta el fallo. */
 export function repsToFailure(reps: number, rpe: number) {
@@ -128,8 +135,8 @@ export function suggestLoad({
   // solo este último se limita, porque es la progresión de una semana a la siguiente.
   const effort = (30 + repsToFailure(reps, rpe)) / (30 + repsToFailure(reps, tRpe));
   const scheme = (30 + repsToFailure(reps, tRpe)) / (30 + repsToFailure(tReps, tRpe));
-  const maxUp = pattern && LARGE_MUSCLE_PATTERNS.has(pattern) ? MAX_INCREASE_LARGE : MAX_INCREASE_SMALL;
-  const limited = Math.min(1 + maxUp, Math.max(1 - MAX_DECREASE, effort));
+  const cap = effortCap(pattern);
+  const limited = Math.min(1 + cap.up, Math.max(1 - cap.down, effort));
   const capped = limited !== effort;
 
   const raw = mass * limited * scheme - extraMassKg;
@@ -156,5 +163,6 @@ export function suggestLoad({
     changePct: Math.round(((suggested - kg) / kg) * 1000) / 10,
     capped,
     confidence,
+    extraMassKg,
   };
 }

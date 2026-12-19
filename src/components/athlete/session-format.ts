@@ -8,6 +8,9 @@ export type Prescription = SessionView["session"]["blocks"][number]["items"][num
 export type LastTime = SessionView["lastByExercise"][string];
 export type Suggestion = SessionView["suggestions"][string];
 
+/** Texto que abre un detalle al mantenerlo presionado: sin selección ni menú de iOS, y con respuesta al tocar. */
+export const PRESSABLE = "select-none [-webkit-touch-callout:none] rounded-sm transition-opacity active:opacity-60";
+
 function roundTo(value: number, step = 2.5) {
   return Math.round(value / step) * step;
 }

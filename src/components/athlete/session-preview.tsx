@@ -4,9 +4,11 @@ import { ChevronLeft, Eye, Gauge, History, Info, Play } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { type LastTime, type Prescription, type Suggestion, extras, hasKgFor, lastText, openSessionLabel, prescribedKg, suggestionDetail } from "@/components/athlete/session-format";
+import { LoadDetailDialog } from "@/components/athlete/load-detail-dialog";
+import { PRESSABLE, type LastTime, type Prescription, type Suggestion, extras, hasKgFor, lastText, openSessionLabel, prescribedKg, suggestionDetail } from "@/components/athlete/session-format";
 import { VideoPlayer } from "@/components/video-player";
 import { Button } from "@/components/ui/button";
+import { useLongPress } from "@/hooks/use-long-press";
 import type { SessionView } from "@/lib/athlete-view";
 import { sessionColor } from "@/lib/constants";
 import { formatDateCompact } from "@/lib/dates";
@@ -15,6 +17,8 @@ import { cn } from "@/lib/utils";
 
 function PreviewItem({ p, kg, suggestion, last }: { p: Prescription; kg: number | null; suggestion: Suggestion | undefined; last: LastTime | undefined }) {
   const [showVideo, setShowVideo] = useState(false);
+  const [showDetail, setShowDetail] = useState(false);
+  const press = useLongPress(() => setShowDetail(true));
   const ex = p.exercise;
   const t = ex.loadType;
   const unit = t === "TIME" ? " s" : t === "DISTANCE" ? " m" : "";
@@ -49,20 +53,34 @@ function PreviewItem({ p, kg, suggestion, last }: { p: Prescription; kg: number 
       </div>
       {p.notes && <p className="text-xs text-amber-800 dark:text-amber-300">{p.notes}</p>}
       {suggestion && hasKg && (
-        <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+        <button
+          type="button"
+          {...press}
+          aria-haspopup="dialog"
+          title="Mantén presionado para ver el detalle"
+          className={cn("flex items-start gap-1.5 text-left text-xs text-muted-foreground", PRESSABLE)}
+        >
           <Gauge className="mt-0.5 size-3 shrink-0" />
           <span>
             {fromSuggestion ? "Carga según tu RPE" : `Según tu RPE: ${formatNumber(suggestion.kg, 1)} kg`} ({suggestionDetail(suggestion)})
           </span>
-        </p>
+        </button>
       )}
       {history && (
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <button
+          type="button"
+          {...press}
+          aria-haspopup="dialog"
+          title="Mantén presionado para ver el detalle"
+          className={cn("flex max-w-full items-center gap-1.5 text-xs text-muted-foreground", PRESSABLE)}
+        >
           <History className="size-3 shrink-0" />
           <span className="truncate">{history}</span>
-        </p>
+        </button>
       )}
       {showVideo && <VideoPlayer provider={ex.videoProvider} url={ex.videoUrl} title={ex.name} autoLoad />}
+      <LoadDetailDialog open={showDetail} onOpenChange={setShowDetail} p={p} last={last} suggestion={hasKg ? suggestion : undefined} />
+
     </li>
   );
 }
