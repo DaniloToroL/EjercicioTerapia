@@ -30,7 +30,7 @@ prisma/
   data/                  extracto del dataset y su licencia
 src/
   actions/               server actions (atletas, ejercicios, programas, registros, configuración)
-  app/coach/             panel del entrenador: atletas, programas (constructor), biblioteca, configuración
+  app/coach/             panel del entrenador: atletas (semana tipo planilla), agenda, programas (constructor), biblioteca, configuración
   app/atleta/            app del atleta: hoy, sesión, calendario, progreso
   app/api/               NextAuth, subida y streaming de videos
   components/builder/    constructor con arrastrar y soltar

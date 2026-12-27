@@ -1,13 +1,15 @@
 import "server-only";
 import { randomBytes } from "crypto";
 import { z } from "zod";
-import { deleteAthlete, regenerateAccessLink, regenerateInvite, setAccessMode, setAthleteActive, updateAthlete } from "@/actions/athletes";
+import { deleteAthlete, regenerateAccessLink, regenerateInvite, setAccessMode, setAthleteActive, setTrainingSlots, updateAthlete } from "@/actions/athletes";
 import { deleteBodyWeight, getBodyWeightHistory, recordBodyWeight } from "@/lib/body-weight";
+import { WEEKDAYS } from "@/lib/constants";
 import { toISODate, todayISO } from "@/lib/dates";
 import { evaluateWellness } from "@/lib/metrics";
 import { baseUrl } from "@/lib/oauth";
 import { prisma } from "@/lib/prisma";
 import { getAthleteSchedule, getWellnessThresholds } from "@/lib/queries";
+import { parseSlots, TIME_RE } from "@/lib/training-slots";
 import { type Ctx, programUrl, ToolError, unwrap } from "@/lib/mcp/shared";
 
 export function registerAthleteTools({ server, user, orgId, run, athlete }: Ctx) {
@@ -66,6 +68,7 @@ export function registerAthleteTools({ server, user, orgId, run, athlete }: Ctx)
             active: true,
             bodyWeightKg: true,
             notes: true,
+            trainingSlots: true,
             accessMode: true,
             accessToken: true,
             passwordHash: true,
@@ -91,6 +94,7 @@ export function registerAthleteTools({ server, user, orgId, run, athlete }: Ctx)
           activo: a.active,
           pesoKg: a.bodyWeightKg,
           notas: a.notes,
+          horario: parseSlots(a.trainingSlots).map((x) => ({ dia: WEEKDAYS[x.weekday], hora: x.time })),
           acceso: isAthlete
             ? {
                 modo: a.accessMode === "OPEN" ? "link abierto, sin contraseña" : "con contraseña",
@@ -157,19 +161,28 @@ export function registerAthleteTools({ server, user, orgId, run, athlete }: Ctx)
     "editar_atleta",
     {
       title: "Editar atleta",
-      description: "Cambia nombre, email, peso o notas del atleta. Solo se cambia lo que se envía; null borra el valor.",
+      description:
+        "Cambia nombre, email, peso, notas u horario del atleta. Solo se cambia lo que se envía; null borra el valor. El horario (un día y hora por sesión semanal) ubica sus sesiones en la agenda del entrenador.",
       inputSchema: {
         atletaId: z.string(),
         nombre: z.string().trim().min(2).max(80).optional(),
         email: z.email().trim().toLowerCase().nullable().optional(),
         pesoKg: z.number().positive().max(400).nullable().optional(),
         notas: z.string().trim().max(2000).nullable().optional(),
+        horario: z
+          .array(z.object({ dia: z.number().int().min(0).max(6).describe("0 = lunes ... 6 = domingo"), hora: z.string().regex(TIME_RE).describe("HH:MM, 24 h") }))
+          .max(7)
+          .nullable()
+          .optional()
+          .describe("Reemplaza el horario completo; un horario por día"),
       },
       annotations: { idempotentHint: true },
     },
-    ({ atletaId, nombre, email, pesoKg, notas }) =>
+    ({ atletaId, nombre, email, pesoKg, notas, horario }) =>
       run(async () => {
         await athlete(atletaId);
+        if (horario !== undefined) unwrap(await setTrainingSlots(atletaId, (horario ?? []).map((h) => ({ weekday: h.dia, time: h.hora }))));
+        if (nombre === undefined && email === undefined && pesoKg === undefined && notas === undefined) return { atletaId, guardado: true };
         const a = await prisma.user.findUniqueOrThrow({ where: { id: atletaId }, select: { name: true, email: true, bodyWeightKg: true, notes: true } });
         unwrap(
           await updateAthlete(atletaId, {

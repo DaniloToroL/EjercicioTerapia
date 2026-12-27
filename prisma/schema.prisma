@@ -114,6 +114,8 @@ model User {
   // Token del Atajo de iOS que envía los pasos (POST /api/salud/pasos). No da acceso a la cuenta.
   healthToken   String?    @unique
   notes         String?
+  // Horario fijo del atleta: [{ "weekday": 0-6 (0 = lunes), "time": "HH:MM" }], uno por día. Lo usa la agenda del entrenador.
+  trainingSlots Json?
   active        Boolean    @default(true)
   // Administra toda la plataforma: todos los centros y la biblioteca global. Se suma a su rol en su centro.
   isSuperadmin  Boolean    @default(false)

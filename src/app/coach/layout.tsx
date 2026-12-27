@@ -1,4 +1,4 @@
-import { BookOpen, CalendarRange, Settings, ShieldCheck, Smartphone, Users } from "lucide-react";
+import { BookOpen, CalendarClock, CalendarRange, Settings, ShieldCheck, Smartphone, Users } from "lucide-react";
 import { exitOrganization } from "@/actions/admin";
 import { CoachShell, type NavItem } from "@/components/app-nav";
 import { LoaderGate } from "@/components/loader/loaders";
@@ -12,6 +12,7 @@ export default async function CoachLayout({ children }: LayoutProps<"/coach">) {
   const visiting = user.isSuperadmin && user.orgId !== user.homeOrgId;
   const items: NavItem[] = [
     { href: "/coach", label: "Atletas", icon: <Users className="size-4" />, exact: true },
+    { href: "/coach/agenda", label: "Agenda", icon: <CalendarClock className="size-4" /> },
     { href: "/coach/programas", label: "Programas", icon: <CalendarRange className="size-4" /> },
     { href: "/coach/biblioteca", label: "Biblioteca", icon: <BookOpen className="size-4" /> },
     { href: "/coach/configuracion", label: "Configuración", icon: <Settings className="size-4" /> },

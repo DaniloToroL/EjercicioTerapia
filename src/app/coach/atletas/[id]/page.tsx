@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/app-nav";
-import { AccessLinkCard } from "@/components/coach/access-link-card";
+import { AccessLinkDialog } from "@/components/coach/access-link-dialog";
+import { ScheduleDialog } from "@/components/coach/schedule-dialog";
+import { WeekSheet } from "@/components/coach/week-sheet";
 import { AssignProgramDialog, NewProgramDialog } from "@/components/coach/program-dialogs";
 import { BodyWeightCard } from "@/components/body-weight-card";
 import { RecentDaysTable, TrendCard } from "@/components/fisico/energy-cards";
@@ -16,22 +18,25 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getAthleteOptions } from "@/lib/athletes";
 import { requireCoach } from "@/lib/auth";
-import { WELLNESS_LEVEL_STYLES } from "@/lib/constants";
-import { formatDateLong, formatDateShort, toISODate, todayISO } from "@/lib/dates";
+import { sessionColor, WEEKDAYS_SHORT, WELLNESS_LEVEL_STYLES } from "@/lib/constants";
+import { formatDateLong, formatDateShort, mondayOf, toISODate, todayISO } from "@/lib/dates";
 import { getUpcomingLoadSuggestions } from "@/lib/load-suggestions";
 import { getProfile, getTrend, missingProfile } from "@/lib/fisico";
 import { getGoalPlans, planAt } from "@/lib/nutrition-goals";
 import { evaluateWellness, formatNumber, sessionLoad } from "@/lib/metrics";
 import { prisma } from "@/lib/prisma";
 import { getProgress, getWellnessThresholds } from "@/lib/queries";
+import { SESSION_STATUS } from "@/lib/session-status";
 import { cn } from "@/lib/utils";
+import { getAthleteSummary, getWeekSheet } from "@/lib/week-sheet";
 import { AthleteActions } from "./athlete-actions";
 
 export const metadata: Metadata = { title: "Atleta" };
 
-export default async function AthletePage({ params }: PageProps<"/coach/atletas/[id]">) {
+export default async function AthletePage({ params, searchParams }: PageProps<"/coach/atletas/[id]">) {
   const coach = await requireCoach();
   const { id } = await params;
+  const sp = await searchParams;
   const athlete = await prisma.user.findFirst({
     where: { id, orgId: coach.orgId },
     select: {
@@ -92,6 +97,8 @@ export default async function AthletePage({ params }: PageProps<"/coach/atletas/
     getGoalPlans(id),
   ]);
   const today = todayISO();
+  const weekStart = mondayOf(typeof sp.semana === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.semana) ? sp.semana : today);
+  const [sheet, summary] = await Promise.all([getWeekSheet(id, coach.orgId, weekStart, today), getAthleteSummary(id, today)]);
   const goalPlan = planAt(goalPlans, today);
   const physiqueMissing = missingProfile(physiqueProfile, physiqueProfile.bodyWeightKg);
   const checkins = await prisma.wellnessCheckin.findMany({ where: { athleteId: id }, select: { sessionId: true, total: true } });
@@ -110,29 +117,112 @@ export default async function AthletePage({ params }: PageProps<"/coach/atletas/
             {!athlete.active && ", acceso desactivado"}
           </>
         }
-        actions={<AthleteActions athlete={athlete} isSelf={isSelf} />}
+        actions={
+          <>
+            <ScheduleDialog athleteId={athlete.id} name={athlete.name} slots={summary.slots} programDays={summary.programDays} />
+            {athlete.role === "ATHLETE" && (
+              <AccessLinkDialog
+                athleteId={athlete.id}
+                name={athlete.name}
+                accessPath={athlete.accessToken ? `/r/${athlete.accessToken}` : null}
+                mode={athlete.accessMode}
+                hasEmail={!!athlete.email}
+              />
+            )}
+            <AthleteActions athlete={athlete} isSelf={isSelf} />
+          </>
+        }
       />
       {athlete.notes && <p className="rounded-md border bg-muted/40 p-3 text-sm whitespace-pre-line">{athlete.notes}</p>}
-      {athlete.role === "ATHLETE" && (
-        <div className="max-w-xl">
-          <AccessLinkCard
-            athleteId={athlete.id}
-            name={athlete.name}
-            accessPath={athlete.accessToken ? `/r/${athlete.accessToken}` : null}
-            mode={athlete.accessMode}
-            hasEmail={!!athlete.email}
-          />
-        </div>
-      )}
 
-      <Tabs defaultValue="progress">
-        <TabsList>
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardDescription>Próxima sesión</CardDescription>
+            {summary.next ? (
+              <CardTitle className="flex items-center gap-2 text-base">
+                <span className={cn("size-2.5 shrink-0 rounded-full", sessionColor(summary.next.color).dot)} />
+                <span className="truncate">{summary.next.name}</span>
+              </CardTitle>
+            ) : (
+              <CardTitle className="text-base font-normal text-muted-foreground">Nada programado</CardTitle>
+            )}
+          </CardHeader>
+          {summary.next && (
+            <CardContent className="space-y-2 text-sm">
+              <p>
+                {summary.next.date === today ? "Hoy" : formatDateLong(summary.next.date)}
+                {summary.next.time && <span className="font-medium tabular-nums">, {summary.next.time}</span>}
+                <span className="text-muted-foreground"> · {summary.next.exercises} ejercicios</span>
+              </p>
+              <Button variant="outline" size="sm" asChild>
+                <Link href={`/coach/programas/${summary.next.programId}?semana=${summary.next.microcycleId}`}>Ver o editar</Link>
+              </Button>
+            </CardContent>
+          )}
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardDescription>Esta semana</CardDescription>
+            <CardTitle className="text-base">
+              {summary.thisWeek.filter((w) => w.status === "done").length} de {summary.thisWeek.length} sesiones hechas
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-1.5">
+            {summary.thisWeek.length === 0 && <span className="text-sm text-muted-foreground">Sin sesiones esta semana.</span>}
+            {summary.thisWeek.map((w) => (
+              <span
+                key={w.id}
+                title={`${w.name}: ${SESSION_STATUS[w.status].label}`}
+                className={cn("flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs", SESSION_STATUS[w.status].chip)}
+              >
+                <span className={cn("size-2 rounded-full", SESSION_STATUS[w.status].dot)} />
+                {WEEKDAYS_SHORT[w.weekday]} {formatDateShort(w.date)}
+              </span>
+            ))}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardDescription>Última sesión</CardDescription>
+            {summary.last ? (
+              <CardTitle className="truncate text-base">{summary.last.name}</CardTitle>
+            ) : (
+              <CardTitle className="text-base font-normal text-muted-foreground">Aún no registra sesiones</CardTitle>
+            )}
+          </CardHeader>
+          {summary.last && (
+            <CardContent className="space-y-1.5 text-sm">
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span>{formatDateLong(summary.last.date)}</span>
+                {!summary.last.completed && <Badge variant="outline">Sin cerrar</Badge>}
+                {summary.last.sessionRpe != null && <span className="text-muted-foreground">RPE {formatNumber(summary.last.sessionRpe, 1)}</span>}
+                {summary.last.durationMin != null && <span className="text-muted-foreground">{summary.last.durationMin} min</span>}
+                {summary.last.wellnessTotal != null && (
+                  <Badge className={cn(WELLNESS_LEVEL_STYLES[evaluateWellness(summary.last.wellnessTotal, thresholds).level])}>
+                    Regeneración {summary.last.wellnessTotal}
+                  </Badge>
+                )}
+              </p>
+              {summary.last.comment && <p className="line-clamp-2 text-muted-foreground">&quot;{summary.last.comment}&quot;</p>}
+            </CardContent>
+          )}
+        </Card>
+      </div>
+
+      <Tabs defaultValue="week">
+        <TabsList className="h-auto flex-wrap">
+          <TabsTrigger value="week">Semana</TabsTrigger>
+          <TabsTrigger value="sessions">Historial</TabsTrigger>
           <TabsTrigger value="progress">Progreso</TabsTrigger>
           <TabsTrigger value="physique">Físico</TabsTrigger>
           <TabsTrigger value="loads">Cargas por RPE</TabsTrigger>
-          <TabsTrigger value="sessions">Sesiones ({workouts.length})</TabsTrigger>
           <TabsTrigger value="programs">Programas ({programs.length})</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="week" className="pt-2">
+          <WeekSheet sheet={sheet} athleteId={athlete.id} today={today} />
+        </TabsContent>
 
         <TabsContent value="progress" className="space-y-4 pt-2">
           <ProgressCharts data={progress} />

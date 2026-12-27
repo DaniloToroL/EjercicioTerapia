@@ -243,6 +243,13 @@ Construido y probado en local: todo el alcance de la Fase 1 y buena parte de la 
 
 Agregado el 29 de septiembre de 2026: link personal por atleta para copiar y pegar, con modo elegible por el entrenador (con login o abierto). En modo abierto el atleta no necesita email ni contraseña; generar un link nuevo revoca el anterior y sus sesiones.
 
+Agregado el 27 de diciembre de 2026, vista del entrenador más simple:
+
+- Agenda semanal (`/coach/agenda`): días por horas, con cada atleta a la hora de su horario fijo y el estado de la sesión (hecha, en curso, no registrada, por hacer). Los atletas sin horario quedan en la fila "Sin hora".
+- Horario fijo por atleta (una hora por día de la semana), editable en su ficha y con `editar_atleta` del MCP.
+- Ficha del atleta: arriba la próxima sesión, las sesiones de la semana y la última registrada; la pestaña por defecto es "Semana", al estilo de la planilla (un día por columna con la regeneración, cada bloque con lo planificado y lo que hizo, el volumen por bloque y el video de cada ejercicio). El link de acceso pasa a un botón.
+- Constructor: títulos fijos Series, Reps, Kg y RPE objetivo sobre los ejercicios; el buscador de "+ Ejercicio" queda abierto para agregar varios seguidos y crea ahí mismo un ejercicio nuevo con su video si no existe.
+
 ### Fase 1: MVP de uso propio (5 a 7 semanas)
 
 Meta: dejar de usar la planilla.

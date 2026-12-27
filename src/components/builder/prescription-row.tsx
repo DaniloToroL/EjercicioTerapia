@@ -131,21 +131,26 @@ export function PrescriptionRow({ item, readOnlyReason }: { item: BuilderPrescri
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <div className="mt-1 grid grid-cols-[1fr_1.4fr_1fr_1fr_auto] items-center gap-1 pl-6">
+      <div className="mt-1 grid grid-cols-[1fr_1.4fr_1fr_1fr_1.5rem] items-center gap-1 pl-6">
         <Cell label="Series" inputMode="numeric" value={String(item.sets)} onSave={(v) => save({ sets: Math.max(1, Math.round(numOrNull(v) ?? 1)) })} />
-        <Cell label={isTime ? "Tiempo" : "Repeticiones"} inputMode="text" value={item.repsText ?? ""} placeholder={isTime ? "s" : "reps"} onSave={(v) => save({ repsText: v.trim() || null })} />
+        <Cell label={isTime ? "Tiempo" : "Repeticiones"} inputMode="text" value={item.repsText ?? ""} placeholder={isTime ? "seg" : "-"} onSave={(v) => save({ repsText: v.trim() || null })} />
         {showKg ? (
           <Cell
             label="Kg"
             value={item.loadKg != null ? String(item.loadKg).replace(".", ",") : ""}
             // Sin kg, el atleta recibe la carga calculada con su último RPE (y el RPE objetivo de esta fila, u 8).
-            placeholder={ex.loadType === "EXTERNAL" ? "auto" : "kg"}
+            placeholder={ex.loadType === "EXTERNAL" ? "auto" : "-"}
             onSave={(v) => save({ loadKg: numOrNull(v) })}
           />
         ) : (
           <span className="text-center text-xs text-muted-foreground">{ex.loadType === "BAND" ? "banda" : ex.loadType === "CONTACTS" ? "cont." : "-"}</span>
         )}
-        <Cell label="RPE objetivo" value={item.rpeTarget != null ? String(item.rpeTarget).replace(".", ",") : ""} placeholder="RPE" onSave={(v) => save({ rpeTarget: numOrNull(v) })} />
+        <Cell
+          label="RPE objetivo: cuánto debería costarle (8 = dejar 2 repeticiones en reserva)"
+          value={item.rpeTarget != null ? String(item.rpeTarget).replace(".", ",") : ""}
+          placeholder="-"
+          onSave={(v) => save({ rpeTarget: numOrNull(v) })}
+        />
         <DetailsPopover item={item} onSave={save} />
       </div>
 

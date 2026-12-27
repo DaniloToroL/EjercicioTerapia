@@ -100,6 +100,19 @@ function BlockCard({ block, color, isFirst, isLast }: { block: BuilderBlock; col
         </DropdownMenu>
       </div>
       <div ref={setNodeRef} className={cn("space-y-1 px-1.5 pb-1.5 transition-colors", isOver && "rounded-md bg-primary/10")}>
+        {block.items.length > 0 && (
+          // Títulos de las casillas de cada ejercicio (mismas columnas que PrescriptionRow).
+          <div
+            className="grid grid-cols-[1fr_1.4fr_1fr_1fr_1.5rem] gap-1 pt-1 pr-[calc(0.375rem+1px)] pl-[calc(1.5rem+0.375rem+1px)] text-center text-[10px] font-medium tracking-wide text-muted-foreground uppercase"
+            aria-hidden
+          >
+            <span>Series</span>
+            <span>Reps</span>
+            <span>Kg</span>
+            <span title="RPE objetivo: cuánto debería costarle (8 = dejar 2 repeticiones en reserva). El atleta anota el que sintió en su app.">RPE obj.</span>
+            <span />
+          </div>
+        )}
         <SortableContext items={block.items.map((p) => `rx:${p.id}`)} strategy={verticalListSortingStrategy}>
           {block.items.map((p) => (
             <PrescriptionRow key={p.id} item={p} />
@@ -113,7 +126,7 @@ function BlockCard({ block, color, isFirst, isLast }: { block: BuilderBlock; col
           {block.items.length > 0 && <span className="text-[11px] tabular-nums text-muted-foreground">Vol. {formatVolume(vol)}</span>}
         </div>
       </div>
-      <ExercisePicker open={pickerOpen} onOpenChange={setPickerOpen} onPick={(e) => run(() => addPrescription(block.id, e.id))} />
+      <ExercisePicker open={pickerOpen} onOpenChange={setPickerOpen} onPick={(e) => run(() => addPrescription(block.id, e.id))} title={`Agregar a ${block.title}`} multiple />
     </div>
   );
 }

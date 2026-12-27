@@ -4,10 +4,12 @@ import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/actions/auth";
+import { Prisma } from "@/generated/prisma/client";
 import { AccessMode } from "@/generated/prisma/enums";
 import { requireCoach } from "@/lib/auth";
 import { recordBodyWeight } from "@/lib/body-weight";
 import { prisma } from "@/lib/prisma";
+import { slotsSchema, type TrainingSlot } from "@/lib/training-slots";
 
 const INVITE_DAYS = 14;
 
@@ -124,3 +126,18 @@ export async function deleteAthlete(id: string): Promise<ActionResult> {
   revalidatePath("/coach");
   return { ok: true };
 }
+
+/** Horario fijo del atleta (también del entrenador que entrena): lo usa la agenda. Lista vacía lo borra. */
+export async function setTrainingSlots(id: string, slots: TrainingSlot[]): Promise<ActionResult> {
+  const coach = await requireCoach();
+  const athlete = await prisma.user.findFirst({ where: { id, orgId: coach.orgId }, select: { id: true } });
+  if (!athlete) return { ok: false, error: "Atleta no encontrado" };
+  const parsed = slotsSchema.safeParse(slots);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const sorted = [...parsed.data].sort((a, b) => a.weekday - b.weekday);
+  await prisma.user.update({ where: { id }, data: { trainingSlots: sorted.length ? sorted : Prisma.DbNull } });
+  revalidatePath(`/coach/atletas/${id}`);
+  revalidatePath("/coach/agenda");
+  return { ok: true };
+}
+
