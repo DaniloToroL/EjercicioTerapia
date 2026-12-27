@@ -1,4 +1,5 @@
 import { AthleteHeader, AthleteTabs } from "@/components/athlete/athlete-nav";
+import { OfflinePrecache } from "@/components/athlete/offline-precache";
 import { LoaderGate } from "@/components/loader/loaders";
 import { isCoach, requireUser } from "@/lib/auth";
 
@@ -11,6 +12,7 @@ export default async function AthleteLayout({ children }: LayoutProps<"/atleta">
         <LoaderGate>{children}</LoaderGate>
       </main>
       <AthleteTabs />
+      <OfflinePrecache />
     </div>
   );
 }

@@ -195,7 +195,7 @@ Todo queda en Docker en un VPS de Hostinger, sin servicios externos.
 | Autenticación | NextAuth v4 con email y contraseña, sesión JWT | El entrenador invita al atleta con un link que envía por WhatsApp; no hace falta servidor de correo |
 | Interfaz | shadcn/ui (Radix) y Tailwind CSS 4 | Componentes accesibles y consistentes |
 | Arrastrar y soltar | dnd-kit | Soporta mouse, teclado y táctil |
-| Registro sin señal | Cola local en el teléfono (localStorage) y service worker para abrir pantallas ya visitadas | El gimnasio es el peor lugar para depender de conexión |
+| Registro sin señal | Cola local en el teléfono (localStorage) y service worker que guarda las pestañas y las sesiones de hoy a 7 días (se renuevan cada 20 min con señal; con señal débil, a los 4 s se muestra la copia) | El gimnasio es el peor lugar para depender de conexión |
 | Gráficos | Recharts (vía shadcn charts) | Series de tiempo y barras apiladas |
 | Video propio | Archivos subidos a un volumen Docker, servidos con soporte de Range | Sin servicio de streaming externo; YouTube sigue disponible para links existentes |
 | HTTPS | nginx del VPS como proxy, certificado de Let's Encrypt con certbot | El servidor ya tiene nginx; la app solo escucha en 127.0.0.1 |

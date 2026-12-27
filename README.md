@@ -15,7 +15,7 @@ Plan de producto y decisiones: [docs/plan-producto.md](docs/plan-producto.md). D
 - NextAuth v4 con email y contraseña (JWT), sin servicios externos
 - shadcn/ui (Radix) y Tailwind CSS 4
 - dnd-kit para arrastrar y soltar, Recharts para gráficos
-- PWA instalable con cola local para registrar series sin señal
+- PWA instalable: las sesiones de los próximos 7 días quedan guardadas en el teléfono para verlas sin señal, y una cola local registra las series hasta que vuelve la red
 - Docker Compose: base de datos, migraciones, app y respaldo diario; nginx del VPS como proxy HTTPS (sitio en `deploy/nginx`)
 
 ## Estructura

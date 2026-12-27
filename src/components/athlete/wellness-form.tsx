@@ -50,7 +50,7 @@ export function WellnessForm({
       if (!res.ok) toast.error(res.error);
       else onDone();
     } catch {
-      toast.error("Sin conexión. Intenta de nuevo cuando tengas señal.");
+      toast.error("Sin señal: no se pudo guardar. Para entrenar igual, toca «Ver la sesión sin hacer el check-in».");
     }
     setPending(false);
   }

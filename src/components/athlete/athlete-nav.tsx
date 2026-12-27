@@ -1,10 +1,11 @@
 "use client";
 
-import { Activity, CalendarDays, CloudOff, Home, LineChart, LogOut, MonitorSmartphone } from "lucide-react";
+import { Activity, CalendarDays, CloudOff, Home, LineChart, LogOut, MonitorSmartphone, WifiOff } from "lucide-react";
 import { signOut } from "next-auth/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { clearOfflineCopies } from "@/components/athlete/offline-precache";
 import { Button } from "@/components/ui/button";
 import { flushQueue, pendingCount, subscribePending } from "@/lib/offline-queue";
 import { cn } from "@/lib/utils";
@@ -39,11 +40,32 @@ function SyncIndicator() {
   );
 }
 
+function subscribeOnline(cb: () => void) {
+  window.addEventListener("online", cb);
+  window.addEventListener("offline", cb);
+  return () => {
+    window.removeEventListener("online", cb);
+    window.removeEventListener("offline", cb);
+  };
+}
+
+/** Sin señal: lo que se ve es la última copia guardada en el teléfono. */
+function OfflineIndicator() {
+  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
+  if (online) return null;
+  return (
+    <span className="flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+      <WifiOff className="size-3" /> Sin señal
+    </span>
+  );
+}
+
 export function AthleteHeader({ name, isCoach }: { name: string; isCoach: boolean }) {
   return (
     <header className="sticky top-0 z-30 border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur">
       <div className="mx-auto flex h-14 max-w-lg items-center gap-2 px-4">
         <span className="flex-1 truncate font-semibold">Hola, {name.split(" ")[0]}</span>
+        <OfflineIndicator />
         <SyncIndicator />
         {isCoach && (
           <Button asChild variant="ghost" size="icon" aria-label="Volver al panel del entrenador">
@@ -54,7 +76,7 @@ export function AthleteHeader({ name, isCoach }: { name: string; isCoach: boolea
         )}
         <Button variant="ghost" size="icon" aria-label="Cerrar sesión" onClick={async () => {
             // Borra las pantallas guardadas para uso sin señal antes de salir.
-            if (typeof caches !== "undefined") await caches.delete("entrenamiento-v1").catch(() => false);
+            await clearOfflineCopies();
             signOut({ callbackUrl: "/login" });
           }}>
           <LogOut />
